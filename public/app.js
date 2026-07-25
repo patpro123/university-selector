@@ -27,11 +27,10 @@ const state = {
 };
 
 // UI-only open/edit tracking (not persisted server-side).
-const openDrills = new Set();   // detKey
-const openPillars = new Set();  // pickKey (slug|subj)
-let editingKey = null;          // detKey being edited
+let editingKey = null;          // detKey being edited (inside the action sheet)
 let editingNote = null;         // slug whose note is being edited
 let currentResearchSlug = null; // slug of the open research page, if any
+let currentSheet = null;        // {slug, subj} of the open action sheet, if any
 
 // Curated starter cards as a base layer of state.details, so drill-downs show even with
 // no backend/offline. Local edits and server data overlay on top of these.
@@ -192,7 +191,7 @@ async function savePick(slug, subject, category) {
   const k = pickKey(slug, subject);
   if (category) state.picks[k] = category;
   else delete state.picks[k];
-  render(subject);
+  rerender(subject);
   renderTray();
   persistLocal();
   try {
@@ -207,7 +206,7 @@ async function saveNote(slug, text, area) {
   if (text.trim()) state.notes[slug] = text;
   else delete state.notes[slug];
   editingNote = null;
-  render(area);
+  rerender(area);
   persistLocal();
   try {
     await apiWrite('/api/notes', { university_slug: slug, note_text: text });
@@ -236,7 +235,7 @@ async function saveDetails(slug, area, row) {
     is_edited: true,
   };
   editingKey = null;
-  render(area);
+  rerender(area);
   persistLocal();
   try {
     await apiWrite(`/api/details/${encodeURIComponent(slug)}/${area}`, payload);
@@ -296,69 +295,43 @@ function render(subj) {
   if (!rows.length) {
     list.innerHTML =
       state.view === 'picks'
-        ? '<div class="empty">No picks in this subject yet. Switch to “All universities” and tap D / R / B on any row.</div>'
+        ? '<div class="empty">No picks in this subject yet. Switch to “All universities”, tap a university and choose Dream / Reachable / Backup.</div>'
         : '<div class="empty">No universities match — clear the search or country filter.</div>';
     return;
   }
   list.innerHTML = rows.map((r) => rowHtml(r, subj)).join('');
 }
 
+// A row is now minimal and tappable — rank, name, country, score, and a single
+// status chip. All actions live in the action sheet that opens on tap.
 function rowHtml(r, subj) {
   const [rank, name, country, flag, score] = r;
   const slug = slugify(name);
-  const pk = pickKey(slug, subj);
-  const dk = detKey(slug, subj);
-  const cat = state.picks[pk] || '';
-  const hasPillars = subj === 'ah' && state.ah.src === 'the';
-  const drillOpen = openDrills.has(dk);
-  const pillarOpen = openPillars.has(pk);
-
-  const pillars = hasPillars
-    ? `<div class="pillars">${r[5]
-        .map(
-          (v, i) =>
-            `<div class="pill"><div class="lab">${PILLAR_LABELS[i]}</div><div class="num">${v.toFixed(
-              1
-            )}</div><div class="mini"><i style="width:${v}%"></i></div></div>`
-        )
-        .join('')}</div>`
-    : '';
-  const badge = subj === 'med' ? ugBadge(r[5]) : '';
-  const noteBadge =
-    state.notes[slug] && state.notes[slug].trim() ? '<span class="badge note">📝 note</span>' : '';
-  const scoreHtml =
-    score != null
-      ? `<div class="score"><div class="val">${score.toFixed(1)}</div><div class="bar"><i style="width:${score}%"></i></div></div>`
+  const cat = state.picks[pickKey(slug, subj)] || '';
+  const hasNote = state.notes[slug] && state.notes[slug].trim();
+  const medTag =
+    subj === 'med'
+      ? r[5] === 1
+        ? '<span class="medtag ok">UG journalism</span>'
+        : r[5] === 0
+        ? '<span class="medtag warn">No UG journalism</span>'
+        : ''
       : '';
-  const url = URLS[name];
-  const nameHtml = url
-    ? `<a class="namelink" href="${url}" target="_blank" rel="noopener">${esc(name)}<span class="ext">↗</span></a>`
-    : esc(name);
+  const scoreHtml = score != null ? `<div class="score"><div class="val">${score.toFixed(1)}</div></div>` : '';
+  const chip = cat
+    ? `<span class="pickchip ${cat}">${cat[0].toUpperCase()}</span>`
+    : `<span class="pickchip add" aria-hidden="true">+</span>`;
 
-  return `<div class="row ${cat ? 'cat-' + cat : ''} ${pillarOpen ? 'open' : ''} ${
-    drillOpen ? 'dopen' : ''
-  }" data-slug="${slug}" data-subj="${subj}">
+  return `<div class="row ${cat ? 'cat-' + cat : ''}" data-slug="${slug}" data-subj="${subj}" data-open role="button" tabindex="0" aria-label="Open options for ${escAttr(name)}">
     <div class="rank">${rank}<small>rank</small></div>
     <div class="uni">
-      <div class="name">${nameHtml}</div>
-      <div class="country">${flag} ${esc(country)}
-        <span class="rowlinks">
-          ${hasPillars ? `<button class="expander" data-exp>pillars</button>` : ''}
-          <button class="expander" data-drill>${drillOpen ? '▲ details' : '▾ details'}</button>
-          ${isPicked(slug) ? `<button class="expander" data-research data-slug="${slug}">🔬 research</button>` : ''}
-        </span>
-      </div>
-      ${badge || noteBadge ? `<div class="badges">${badge}${noteBadge}</div>` : ''}
+      <div class="name">${esc(name)}</div>
+      <div class="country">${flag} ${esc(country)}${medTag ? ' ' + medTag : ''}</div>
     </div>
-    <div class="right">${scoreHtml}
-      <div class="cats">
-        <button class="catbtn d ${cat === 'dream' ? 'on' : ''}" data-cat="dream" title="Dream" aria-label="Mark ${escAttr(name)} as Dream">D</button>
-        <button class="catbtn r ${cat === 'reach' ? 'on' : ''}" data-cat="reach" title="Reachable" aria-label="Mark ${escAttr(name)} as Reachable">R</button>
-        <button class="catbtn b ${cat === 'backup' ? 'on' : ''}" data-cat="backup" title="Backup" aria-label="Mark ${escAttr(name)} as Backup">B</button>
-      </div>
+    <div class="right">
+      ${scoreHtml}
+      <div class="status">${hasNote ? '<span class="notedot" title="Has notes">📝</span>' : ''}${chip}<span class="chev">›</span></div>
     </div>
-    ${pillars}
-    <div class="drill">${drillOpen ? drillHtml(slug, subj, name) : ''}</div>
   </div>`;
 }
 
@@ -586,6 +559,86 @@ function route() {
   else closeResearch();
 }
 
+/* ================= ACTION SHEET (per university) ================= */
+function findRow(subj, slug) {
+  return datasetFor(subj).find((r) => slugify(r[1]) === slug);
+}
+// Re-render the list for a subject and, if its action sheet is open, the sheet too.
+function rerender(subj) {
+  render(subj);
+  if (currentSheet && currentSheet.subj === subj) renderSheet(currentSheet.slug, currentSheet.subj);
+}
+function renderSheet(slug, subj) {
+  const card = $('#sheetCard');
+  const r = findRow(subj, slug);
+  const meta = META[slug] || { name: slug, country: '', flag: '' };
+  const name = r ? r[1] : meta.name;
+  const country = r ? r[2] : meta.country;
+  const flag = r ? r[3] : meta.flag;
+  const rank = r ? r[0] : '';
+  const score = r ? r[4] : null;
+  const cat = state.picks[pickKey(slug, subj)] || '';
+  const url = URLS[name] || '';
+  const subjLabel = { ah: 'Arts & Humanities', psy: 'Psychology', med: 'Journalism / Media' }[subj];
+  const hasPillars = subj === 'ah' && state.ah.src === 'the' && Array.isArray(r && r[5]);
+  const pillars = hasPillars
+    ? `<div class="sheet-pillars">${r[5]
+        .map(
+          (v, i) =>
+            `<div class="pill"><div class="lab">${PILLAR_LABELS[i]}</div><div class="num">${v.toFixed(1)}</div><div class="mini"><i style="width:${v}%"></i></div></div>`
+        )
+        .join('')}</div>`
+    : '';
+  const ugNote = subj === 'med' ? ugBadge(r && r[5]) : '';
+  const research = isPicked(slug)
+    ? `<button class="btn primary block" data-research data-slug="${slug}">🔬 Open research page</button>`
+    : `<div class="sheet-hint">Shortlist this university (above) to unlock its research page.</div>`;
+
+  card.innerHTML = `
+    <div class="sheet-handle"></div>
+    <button class="sheet-close" data-sheetclose aria-label="Close">✕</button>
+    <div class="sheet-head">
+      <div class="sheet-flag">${flag}</div>
+      <div>
+        <div class="sheet-name">${esc(name)}</div>
+        <div class="sheet-sub">${esc(country)} · ${subjLabel} · rank ${rank}${score != null ? ` · score ${score.toFixed(1)}` : ''}</div>
+        ${url ? `<a class="sheet-link" href="${escAttr(url)}" target="_blank" rel="noopener">↗ Official site</a>` : ''}
+      </div>
+    </div>
+    ${ugNote ? `<div class="badges" style="margin:10px 0 0">${ugNote}</div>` : ''}
+    <div class="sheet-section">
+      <div class="sheet-lab">Shortlist as</div>
+      <div class="pick-select">
+        <button class="pickbtn dream ${cat === 'dream' ? 'on' : ''}" data-cat="dream">Dream</button>
+        <button class="pickbtn reach ${cat === 'reach' ? 'on' : ''}" data-cat="reach">Reachable</button>
+        <button class="pickbtn backup ${cat === 'backup' ? 'on' : ''}" data-cat="backup">Backup</button>
+      </div>
+      ${cat ? '<div class="sheet-hint">Tap the highlighted one again to remove.</div>' : ''}
+    </div>
+    ${hasPillars ? `<div class="sheet-section"><div class="sheet-lab">Ranking breakdown (THE)</div>${pillars}</div>` : ''}
+    <div class="sheet-section">
+      <div class="sheet-lab">Details</div>
+      <div class="drill sheet-drill">${drillHtml(slug, subj, name)}</div>
+    </div>
+    <div class="sheet-section">${research}</div>
+  `;
+}
+function openSheet(slug, subj) {
+  currentSheet = { slug, subj };
+  editingKey = null;
+  editingNote = null;
+  renderSheet(slug, subj);
+  $('#sheet').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  currentSheet = null;
+  editingKey = null;
+  editingNote = null;
+  $('#sheet').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
 /* ================= UI: LOCK / MODAL / TOAST / SYNC ================= */
 function updateLock() {
   const b = $('#lockBtn');
@@ -677,34 +730,26 @@ function bindEvents() {
     })
   );
 
-  // Delegated clicks for row-level actions
+  // Delegated clicks. Rows open the action sheet; every action lives in the sheet.
   document.addEventListener('click', (e) => {
-    const cb = e.target.closest('.catbtn');
-    if (cb) {
-      const row = cb.closest('.row');
-      const { slug, subj } = row.dataset;
+    // open the sheet by tapping a row
+    const openRow = e.target.closest('.row[data-open]');
+    if (openRow) {
+      openSheet(openRow.dataset.slug, openRow.dataset.subj);
+      return;
+    }
+    // pick selector (Dream / Reachable / Backup) inside the sheet
+    const pb = e.target.closest('[data-cat]');
+    if (pb && currentSheet) {
+      const { slug, subj } = currentSheet;
       const cur = state.picks[pickKey(slug, subj)];
-      savePick(slug, subj, cur === cb.dataset.cat ? null : cb.dataset.cat);
+      savePick(slug, subj, cur === pb.dataset.cat ? null : pb.dataset.cat);
       return;
     }
-    const exp = e.target.closest('[data-exp]');
-    if (exp) {
-      const row = exp.closest('.row');
-      const pk = pickKey(row.dataset.slug, row.dataset.subj);
-      openPillars.has(pk) ? openPillars.delete(pk) : openPillars.add(pk);
-      render(row.dataset.subj);
-      return;
-    }
-    const dr = e.target.closest('[data-drill]');
-    if (dr) {
-      const row = dr.closest('.row');
-      const dk = detKey(row.dataset.slug, row.dataset.subj);
-      openDrills.has(dk) ? openDrills.delete(dk) : openDrills.add(dk);
-      render(row.dataset.subj);
-      return;
-    }
+    // open the research page (from the sheet or the tray)
     const rr = e.target.closest('[data-research]');
     if (rr) {
+      closeSheet();
       location.hash = '#/uni/' + encodeURIComponent(rr.dataset.slug);
       return;
     }
@@ -712,44 +757,40 @@ function bindEvents() {
       goHome();
       return;
     }
+    // detail + note editing — all within the open sheet
+    const card = $('#sheetCard');
     const ed = e.target.closest('[data-edit]');
-    if (ed) {
+    if (ed && currentSheet) {
       if (!requireKey()) return;
-      const row = ed.closest('.row');
-      editingKey = detKey(row.dataset.slug, row.dataset.subj);
-      render(row.dataset.subj);
+      editingKey = detKey(currentSheet.slug, currentSheet.subj);
+      renderSheet(currentSheet.slug, currentSheet.subj);
       return;
     }
-    if (e.target.closest('[data-canceledit]')) {
-      const row = e.target.closest('.row');
+    if (e.target.closest('[data-canceledit]') && currentSheet) {
       editingKey = null;
-      render(row.dataset.subj);
+      renderSheet(currentSheet.slug, currentSheet.subj);
       return;
     }
-    const sd = e.target.closest('[data-savedetail]');
-    if (sd) {
-      const row = sd.closest('.row');
-      saveDetails(row.dataset.slug, row.dataset.subj, row);
+    if (e.target.closest('[data-savedetail]') && currentSheet) {
+      saveDetails(currentSheet.slug, currentSheet.subj, card);
       return;
     }
     const en = e.target.closest('[data-editnote]');
-    if (en) {
+    if (en && currentSheet) {
       if (!requireKey()) return;
       editingNote = en.dataset.slug;
-      render(en.closest('.row').dataset.subj);
+      renderSheet(currentSheet.slug, currentSheet.subj);
       return;
     }
-    if (e.target.closest('[data-cancelnote]')) {
-      const row = e.target.closest('.row');
+    if (e.target.closest('[data-cancelnote]') && currentSheet) {
       editingNote = null;
-      render(row.dataset.subj);
+      renderSheet(currentSheet.slug, currentSheet.subj);
       return;
     }
     const sn = e.target.closest('[data-savenote]');
-    if (sn) {
-      const row = sn.closest('.row');
-      const ta = row.querySelector('[data-f="note"]');
-      saveNote(sn.dataset.slug, ta.value, row.dataset.subj);
+    if (sn && currentSheet) {
+      const ta = card.querySelector('[data-f="note"]');
+      saveNote(sn.dataset.slug, ta.value, currentSheet.subj);
       return;
     }
     const rf = e.target.closest('[data-refresh]');
@@ -758,12 +799,31 @@ function bindEvents() {
       toast('Opened the official page — Edit to update after checking');
       return;
     }
+    // close the sheet
+    if (e.target.closest('[data-sheetclose]')) {
+      closeSheet();
+      return;
+    }
+    // remove a pick from the tray
     const rem = e.target.closest('[data-remove]');
     if (rem) {
       const [slug, subject] = rem.dataset.remove.split('|');
       savePick(slug, subject, null);
       return;
     }
+  });
+
+  // Keyboard: open sheet on Enter/Space when a row is focused; Esc closes overlays.
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.row[data-open]')) {
+      e.preventDefault();
+      openSheet(e.target.dataset.slug, e.target.dataset.subj);
+    }
+    if (e.key === 'Escape' && currentSheet) closeSheet();
+  });
+  // Tap the backdrop to dismiss the sheet.
+  $('#sheet').addEventListener('click', (e) => {
+    if (e.target.id === 'sheet') closeSheet();
   });
 
   // Tray

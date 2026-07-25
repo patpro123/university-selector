@@ -195,6 +195,49 @@ select.country{font:inherit;font-size:.85rem;font-weight:500;padding:9px 12px;bo
 .modal input{width:100%;font:inherit;font-size:.9rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:12px}
 .modal .row-btn{display:flex;gap:8px;justify-content:flex-end}
 
+/* ---------- minimal row status ---------- */
+.row[data-open]{cursor:pointer}
+.row[data-open]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.right{gap:12px}
+.score .val{font-size:1rem}
+.status{display:flex;align-items:center;gap:8px}
+.notedot{font-size:.85rem;line-height:1}
+.pickchip{min-width:30px;height:30px;padding:0 8px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;border:1.5px solid var(--line);color:#A9A597;background:var(--card)}
+.pickchip.add{color:#BDB9AA;font-size:1.2rem;font-weight:500}
+.pickchip.dream{background:#F2C94C;border-color:#C9930F;color:#5B4200}
+.pickchip.reach{background:var(--psy);border-color:var(--psy);color:#fff}
+.pickchip.backup{background:#5A6B8C;border-color:#5A6B8C;color:#fff}
+.chev{color:#C6C2B3;font-size:1.3rem;font-weight:700;line-height:1}
+.medtag{font-size:.6rem;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.medtag.ok{background:var(--psy-soft);color:var(--psy)}
+.medtag.warn{background:var(--med-soft);color:var(--med)}
+
+/* ---------- action sheet ---------- */
+.sheet-backdrop{position:fixed;inset:0;background:rgba(34,38,59,.5);display:none;align-items:flex-end;justify-content:center;z-index:70}
+.sheet-backdrop.show{display:flex}
+.sheet-card{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 18px 30px;position:relative;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.sheet-handle{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.sheet-close{position:absolute;top:14px;right:14px;appearance:none;border:0;background:none;font-size:1.05rem;color:var(--ink-soft);cursor:pointer;padding:4px}
+.sheet-head{display:flex;gap:12px;align-items:flex-start;padding-right:26px}
+.sheet-flag{font-size:1.9rem;line-height:1}
+.sheet-name{font-family:'Fraunces',serif;font-weight:700;font-size:1.25rem;line-height:1.15}
+.sheet-sub{font-size:.76rem;color:var(--ink-soft);margin-top:3px}
+.sheet-link{font-size:.8rem;color:var(--ink-soft);display:inline-block;margin-top:5px}
+.sheet-section{margin-top:18px}
+.sheet-lab{font-size:.64rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+.pick-select{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.pickbtn{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-weight:700;font-size:.85rem;padding:13px 6px;border-radius:12px;color:var(--ink)}
+.pickbtn:hover{border-color:var(--ink)}
+.pickbtn.dream.on{background:#F2C94C;border-color:#C9930F;color:#5B4200}
+.pickbtn.reach.on{background:var(--psy);border-color:var(--psy);color:#fff}
+.pickbtn.backup.on{background:#5A6B8C;border-color:#5A6B8C;color:#fff}
+.sheet-hint{font-size:.74rem;color:var(--ink-soft);margin-top:8px}
+.sheet-pillars{display:flex;flex-wrap:wrap;gap:14px}
+.btn.block{display:flex;width:100%;justify-content:center}
+/* reuse the drill styles inside the sheet (override the row-only display:none) */
+.sheet-card .drill{display:block;grid-column:auto;border-top:0;margin-top:0;padding-top:0}
+@media(min-width:641px){ .sheet-backdrop{align-items:center} .sheet-card{border-radius:18px} }
+
 /* ---------- research page (per selected university) ---------- */
 body.research-open > header,
 body.research-open > .wrap,
@@ -349,6 +392,11 @@ footer a{color:var(--ink-soft)}
   <footer>
     Sources: Times Higher Education World University Rankings by Subject 2026 · QS World University Rankings by Subject 2026. THE Psychology shown top-10 only. Drill-down data (requirements, courses, cost, duration) is a curated starter — <b>always verify at the university's official page</b> via the source link before deciding.
   </footer>
+</div>
+
+<!-- ============ ACTION SHEET (per university) ============ -->
+<div class="sheet-backdrop" id="sheet">
+  <div class="sheet-card" id="sheetCard" role="dialog" aria-modal="true"></div>
 </div>
 
 <!-- ============ RESEARCH PAGE (per selected university) ============ -->
