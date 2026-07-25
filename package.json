@@ -1,0 +1,20 @@
+{
+  "name": "university-selector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Web portal to help shortlist universities — Arts & Humanities, Psychology, Journalism/Media",
+  "scripts": {
+    "dev": "vercel dev",
+    "dev:local": "node --env-file=.env dev-server.mjs",
+    "seed": "node --env-file=.env db/seed.mjs",
+    "migrate": "node --env-file=.env db/migrate.mjs",
+    "db:init": "npm run migrate && npm run seed"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
+  },
+  "devDependencies": {
+    "vercel": "^39.0.0"
+  }
+}

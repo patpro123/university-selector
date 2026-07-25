@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>University Shortlist 2026 — Arts & Humanities · Psychology · Journalism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBFAF5; --card:#FFFFFF; --ink:#22263B; --ink-soft:#5A5E75; --line:#E6E3D8;
+  --hl:#FFF3A6; --hl-deep:#F2C94C;
+  --ah:#7C4DBE; --ah-soft:#F1EAFB;
+  --psy:#0E8A7B; --psy-soft:#E4F4F1;
+  --med:#D25B33; --med-soft:#FBEAE3;
+  --note:#3E5C9A; --note-soft:#E9EEF8;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:110px}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+
+/* ---------- header ---------- */
+header{padding:44px 0 10px}
+.eyebrow{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+h1{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(2rem,5.5vw,3.1rem);line-height:1.05;margin:.35rem 0 .5rem}
+h1 .hl{background:linear-gradient(transparent 58%, var(--hl) 58%);padding:0 .1em}
+.sub{color:var(--ink-soft);max-width:640px;font-size:.95rem}
+.sub b{color:var(--ink)}
+
+/* ---------- tabs ---------- */
+nav.tabs{display:flex;gap:6px;margin:26px 0 0;border-bottom:2px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:.9rem;color:var(--ink-soft);padding:10px 14px 12px;cursor:pointer;white-space:nowrap;position:relative;border-radius:8px 8px 0 0}
+.tab:hover{color:var(--ink)}
+.tab::after{content:'';position:absolute;left:10px;right:10px;bottom:-2px;height:3px;border-radius:2px;background:transparent}
+.tab.active{color:var(--ink)}
+.tab.active[data-tab="ah"]::after{background:var(--ah)}
+.tab.active[data-tab="psy"]::after{background:var(--psy)}
+.tab.active[data-tab="med"]::after{background:var(--med)}
+.tab.active[data-tab="notes"]::after{background:var(--note)}
+.tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- controls ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 14px}
+.seg{display:inline-flex;background:#EFEDE3;border-radius:999px;padding:3px}
+.seg button{appearance:none;border:0;background:none;font:inherit;font-size:.8rem;font-weight:600;color:var(--ink-soft);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input.search{flex:1;min-width:170px;font:inherit;font-size:.88rem;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+input.search:focus{outline:none;border-color:var(--ink)}
+select.country{font:inherit;font-size:.85rem;font-weight:500;padding:9px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;max-width:180px}
+.meta-line{font-size:.78rem;color:var(--ink-soft);margin:0 0 10px}
+.meta-line b{color:var(--ink)}
+
+/* ---------- rows ---------- */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;transition:box-shadow .15s, background .2s}
+.row:hover{box-shadow:0 3px 14px rgba(34,38,59,.07)}
+.row.cat-dream{background:linear-gradient(90deg,#FFF3D0 0%,#FFFBEF 55%,var(--card) 100%);border-color:#E4C36A}
+.row.cat-reach{background:linear-gradient(90deg,#DFF3EF 0%,#F2FBF9 55%,var(--card) 100%);border-color:#8FCFC3}
+.row.cat-backup{background:linear-gradient(90deg,#E8EDF5 0%,#F5F8FC 55%,var(--card) 100%);border-color:#AFC0DA}
+.rank{font-family:'Fraunces',serif;font-weight:700;font-size:1.35rem;text-align:center;line-height:1}
+.rank small{display:block;font-family:'Inter',sans-serif;font-size:.58rem;font-weight:600;letter-spacing:.08em;color:var(--ink-soft);margin-top:2px}
+.tab-ah .rank{color:var(--ah)} .tab-psy .rank{color:var(--psy)} .tab-med .rank{color:var(--med)}
+.uni .name{font-weight:600;font-size:.95rem}
+.uni .country{font-size:.78rem;color:var(--ink-soft)}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.badge{font-size:.65rem;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.02em}
+.badge.ok{background:var(--psy-soft);color:var(--psy)}
+.badge.warn{background:var(--med-soft);color:var(--med)}
+.badge.both{background:var(--ah-soft);color:var(--ah)}
+.right{display:flex;align-items:center;gap:10px}
+.score{text-align:right;min-width:64px}
+.score .val{font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.score .bar{width:64px;height:5px;border-radius:3px;background:#EEEBDF;margin-top:4px;overflow:hidden}
+.score .bar i{display:block;height:100%;border-radius:3px}
+.tab-ah .bar i{background:var(--ah)} .tab-psy .bar i{background:var(--psy)} .tab-med .bar i{background:var(--med)}
+.uni a.namelink{color:inherit;text-decoration:none;border-bottom:1.5px dotted #C9C5B4}
+.uni a.namelink:hover{border-bottom-color:var(--ink)}
+.uni a.namelink .ext{font-size:.7rem;opacity:.5;margin-left:2px}
+.cats{display:inline-flex;gap:4px}
+.catbtn{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-size:.68rem;font-weight:700;width:26px;height:26px;border-radius:8px;color:#A9A597;transition:transform .1s}
+.catbtn:hover{transform:scale(1.12);color:var(--ink)}
+.catbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.catbtn.d.on{background:#F2C94C;border-color:#C9930F;color:#5B4200}
+.catbtn.r.on{background:var(--psy);border-color:var(--psy);color:#fff}
+.catbtn.b.on{background:#5A6B8C;border-color:#5A6B8C;color:#fff}
+.expander{appearance:none;border:0;background:none;cursor:pointer;font-size:.72rem;font-weight:600;color:var(--ink-soft);padding:4px 2px;text-decoration:underline dotted;text-underline-offset:3px}
+.expander:hover{color:var(--ink)}
+.pillars{grid-column:1/-1;display:none;gap:14px;flex-wrap:wrap;padding:10px 4px 2px;border-top:1px dashed var(--line);margin-top:4px}
+.row.open .pillars{display:flex}
+.pill{min-width:96px}
+.pill .lab{font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.pill .num{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.pill .mini{width:96px;height:4px;background:#EEEBDF;border-radius:2px;margin-top:3px}
+.pill .mini i{display:block;height:100%;border-radius:2px;background:var(--ah)}
+.empty{padding:34px;text-align:center;color:var(--ink-soft);font-size:.9rem;border:1.5px dashed var(--line);border-radius:var(--radius)}
+
+/* ---------- panels & notes ---------- */
+.panel{display:none}
+.panel.active{display:block}
+.callout{background:var(--note-soft);border-left:4px solid var(--note);border-radius:0 12px 12px 0;padding:12px 16px;font-size:.85rem;color:var(--ink);margin:6px 0 16px}
+.callout b{color:var(--note)}
+.notes h2{font-family:'Fraunces',serif;font-size:1.35rem;margin:26px 0 8px}
+.notes h2:first-child{margin-top:14px}
+.notes p,.notes li{font-size:.9rem;color:var(--ink)}
+.notes ul{padding-left:20px;margin:8px 0}
+.notes li{margin:6px 0}
+.notes .tag{font-weight:700}
+.notes .tag.no{color:var(--med)} .notes .tag.yes{color:var(--psy)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.notecard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.notecard h3{font-family:'Fraunces',serif;font-size:1.05rem;margin-bottom:6px}
+.consensus{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{font-size:.78rem;font-weight:600;background:var(--ah-soft);color:var(--ah);padding:5px 12px;border-radius:999px}
+
+/* ---------- shortlist tray ---------- */
+.tray{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;transform:translateY(calc(100% - 46px));transition:transform .25s ease;z-index:50;box-shadow:0 -6px 24px rgba(34,38,59,.25)}
+.tray.openT{transform:translateY(0)}
+.tray-head{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;cursor:pointer}
+.tray-head .t{font-weight:600;font-size:.88rem;display:flex;align-items:center;gap:8px}
+.tray-count{background:var(--hl-deep);color:var(--ink);font-weight:700;font-size:.75rem;min-width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.tray-body{max-height:36vh;overflow:auto;padding:0 20px 16px}
+.tray-group{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:12px 0 2px;display:flex;align-items:center;gap:6px}
+.tray-group .dot{width:9px;height:9px;border-radius:50%}
+.tray-group.dream{color:#F2C94C}.tray-group.dream .dot{background:#F2C94C}
+.tray-group.reach{color:#6FD8C8}.tray-group.reach .dot{background:#6FD8C8}
+.tray-group.backup{color:#AFC0DA}.tray-group.backup .dot{background:#AFC0DA}
+.tray-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:.85rem}
+.tray-item .subj{font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.04em}
+.subj.ah{background:var(--ah)} .subj.psy{background:var(--psy)} .subj.med{background:var(--med)}
+.tray-item button{appearance:none;border:0;background:none;color:#fff;opacity:.6;cursor:pointer;font-size:1rem}
+.tray-item button:hover{opacity:1}
+.tray-empty{padding:14px 0 6px;font-size:.82rem;opacity:.7}
+.tray-hint{font-size:.72rem;opacity:.55;padding-top:8px}
+
+footer{margin:44px 0 30px;font-size:.72rem;color:var(--ink-soft)}
+footer a{color:var(--ink-soft)}
+
+@media(max-width:640px){
+  .row{grid-template-columns:40px 1fr auto;padding:11px 12px}
+  .rank{font-size:1.1rem}
+  .score{min-width:52px}.score .bar{width:52px}
+  .grid2{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="eyebrow">2026 World University Rankings · Bachelors Reference</div>
+  <h1>The University <span class="hl">Shortlist</span></h1>
+  <p class="sub">Top 30 worldwide in <b>Arts &amp; Humanities</b>, <b>Psychology</b>, and <b>Journalism / Media</b> — from THE and QS subject rankings 2026. Mark each university <b>D</b>ream, <b>R</b>eachable or <b>B</b>ackup to build a plan, click any name to open its official site, and read the bachelors notes before trusting rank alone.</p>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="ah" role="tab">Arts &amp; Humanities</button>
+    <button class="tab" data-tab="psy" role="tab">Psychology</button>
+    <button class="tab" data-tab="med" role="tab">Journalism / Media</button>
+    <button class="tab" data-tab="notes" role="tab">Bachelors Notes</button>
+  </nav>
+
+  <!-- ============ ARTS & HUMANITIES ============ -->
+  <section class="panel active tab-ah" id="panel-ah">
+    <div class="controls">
+      <div class="seg" data-for="ah">
+        <button class="on" data-src="the">THE 2026</button>
+        <button data-src="qs">QS 2026</button>
+      </div>
+      <input class="search" data-for="ah" type="search" placeholder="Search university…" aria-label="Search arts and humanities universities">
+      <select class="country" data-for="ah" aria-label="Filter by country"><option value="">All countries</option></select>
+    </div>
+    <p class="meta-line" id="meta-ah"></p>
+    <div class="list" id="list-ah"></div>
+  </section>
+
+  <!-- ============ PSYCHOLOGY ============ -->
+  <section class="panel tab-psy" id="panel-psy">
+    <div class="controls">
+      <div class="seg" data-for="psy">
+        <button class="on" data-src="qs">QS 2026 (Top 30)</button>
+        <button data-src="the">THE 2026 (Top 10)</button>
+      </div>
+      <input class="search" data-for="psy" type="search" placeholder="Search university…" aria-label="Search psychology universities">
+      <select class="country" data-for="psy" aria-label="Filter by country"><option value="">All countries</option></select>
+    </div>
+    <p class="meta-line" id="meta-psy"></p>
+    <div class="list" id="list-psy"></div>
+  </section>
+
+  <!-- ============ JOURNALISM / MEDIA ============ -->
+  <section class="panel tab-med" id="panel-med">
+    <div class="callout"><b>No pure "Journalism" ranking exists.</b> This is QS <b>Communication &amp; Media Studies 2026</b> — the closest global proxy. It rewards media <i>research</i>, so check the badge on each row: several top-ranked universities offer no undergraduate journalism degree at all.</div>
+    <div class="controls">
+      <input class="search" data-for="med" type="search" placeholder="Search university…" aria-label="Search journalism and media universities">
+      <select class="country" data-for="med" aria-label="Filter by country"><option value="">All countries</option></select>
+      <div class="seg" data-ugfilter="med">
+        <button class="on" data-ug="all">All</button>
+        <button data-ug="yes">UG journalism only</button>
+      </div>
+    </div>
+    <p class="meta-line" id="meta-med"></p>
+    <div class="list" id="list-med"></div>
+  </section>
+
+  <!-- ============ NOTES ============ -->
+  <section class="panel notes" id="panel-notes">
+    <div class="callout"><b>Read this before comparing ranks.</b> All three tables are department-level <i>research</i> rankings, not undergraduate program rankings. The gap matters most in journalism.</div>
+
+    <h2>Where rank ≠ the undergrad reality</h2>
+    <ul>
+      <li><span class="tag no">No journalism bachelors:</span> Oxford, Cambridge, Harvard, Yale — none offer one. The classic UK route is an English / History / PPE degree, then a postgrad diploma or newsroom scheme. Columbia's famous journalism school is <b>graduate-only</b>.</li>
+      <li><span class="tag yes">Strong true UG journalism degrees:</span> Northwestern (Medill), USC (Annenberg), UT Austin (Moody), NYU, Wisconsin–Madison, Michigan State, Penn State · Goldsmiths &amp; Cardiff in the UK · QUT &amp; Melbourne in Australia · NTU (Wee Kim Wee) in Singapore.</li>
+      <li><b>Psychology translates cleanly</b> — nearly every top-30 school offers a UG degree. Oxbridge entry is course-specific: Cambridge's <b>PBS Tripos</b>, Oxford's <b>Experimental Psychology (or PPL)</b>.</li>
+      <li><b>Arts &amp; Humanities:</b> MIT tops THE, but undergrads are admitted to MIT as a whole with STEM-heavy requirements. A humanities-first student usually gets a better UG fit at Oxbridge, Chicago, Yale, or Edinburgh.</li>
+    </ul>
+
+    <div class="grid2">
+      <div class="notecard">
+        <h3>UK system</h3>
+        <p>Apply to <b>one named course</b> (UCAS, max 5 choices; Oxford <i>or</i> Cambridge, not both). 3 years, deep from day one, lower total cost. Best if the subject is already certain.</p>
+      </div>
+      <div class="notecard">
+        <h3>US system</h3>
+        <p>Apply to the <b>university</b>, declare a major by year 2. 4 years, flexible — a student torn between writing and psychology keeps both doors open longer.</p>
+      </div>
+    </div>
+
+    <h2>Methodology in one line each</h2>
+    <ul>
+      <li><b>THE:</b> 18 indicators — Teaching 30% · Research Environment 30% · Research Quality 30% · Industry 2.5% · International Outlook 7.5%. Best signal for research + teaching depth.</li>
+      <li><b>QS:</b> Reputation-heavy — Academic 30% + Employer 15% ≈ half the score. Best signal for prestige and employability recognition.</li>
+    </ul>
+
+    <h2>Consensus — in both THE &amp; QS Arts &amp; Humanities top 30</h2>
+    <p>Safest bets whichever methodology you trust:</p>
+    <div class="consensus" id="consensus"></div>
+
+    <h2>2026 headlines</h2>
+    <ul>
+      <li>MIT is #1 in THE Arts &amp; Humanities (also Business and Social Sciences); Oxford is #1 in QS Arts &amp; Humanities.</li>
+      <li>Cambridge took #1 in THE Psychology from Stanford — the only first-place change across all 11 THE subject tables this year.</li>
+      <li>NUS entered the THE Arts &amp; Humanities top 20 for the first time (19th, up from 25th).</li>
+    </ul>
+  </section>
+
+  <footer>
+    Sources: Times Higher Education World University Rankings by Subject 2026 · QS World University Rankings by Subject 2026. THE Psychology shown top-10 only (full table not yet mirrored). Compiled 25 July 2026. D/R/B picks live in this session only — jot the final plan down.
+  </footer>
+</div>
+
+<!-- ============ SHORTLIST TRAY ============ -->
+<div class="tray" id="tray">
+  <div class="tray-head" id="trayHead" role="button" tabindex="0" aria-label="Toggle shortlist">
+    <span class="t">◈ My Picks <span class="tray-count" id="trayCount">0</span></span>
+    <span id="trayArrow" style="font-size:.8rem;opacity:.7">▲ open</span>
+  </div>
+  <div class="tray-body" id="trayBody"></div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const AH_THE=[
+[1,"Massachusetts Institute of Technology (MIT)","United States","🇺🇸",92.7,[91.3,92.9,96.8,89.2,91.8]],
+[2,"Stanford University","United States","🇺🇸",91.5,[94.7,91.7,95.7,69.4,74.3]],
+[3,"University of Cambridge","United Kingdom","🇬🇧",91.3,[94.2,98.1,74.1,88.0,79.1]],
+[4,"University of Oxford","United Kingdom","🇬🇧",90.9,[93.8,97.9,77.4,68.9,77.4]],
+[5,"Harvard University","United States","🇺🇸",89.7,[93.0,94.2,82.1,68.0,74.5]],
+[6,"University of California, Berkeley","United States","🇺🇸",88.9,[87.0,93.4,92.3,81.7,72.5]],
+[7,"Princeton University","United States","🇺🇸",88.5,[91.7,91.1,87.2,70.3,70.0]],
+[8,"University College London (UCL)","United Kingdom","🇬🇧",87.3,[84.5,90.8,85.7,69.7,94.6]],
+[9,"Yale University","United States","🇺🇸",85.5,[90.9,90.1,73.7,67.6,66.9]],
+[10,"University of Chicago","United States","🇺🇸",85.3,[92.8,88.6,68.8,67.0,72.3]],
+[11,"University of Edinburgh","United Kingdom","🇬🇧",84.3,[85.1,88.0,74.7,67.6,87.6]],
+[12,"Columbia University","United States","🇺🇸",83.2,[87.0,87.4,70.7,74.1,71.9]],
+[13,"University of California, Los Angeles (UCLA)","United States","🇺🇸",82.0,[83.7,87.7,76.5,67.9,62.1]],
+[14,"University of Pennsylvania","United States","🇺🇸",81.7,[82.5,82.1,81.8,70.0,79.5]],
+[15,"LMU Munich","Germany","🇩🇪",80.7,[77.0,88.7,71.1,99.5,70.7]],
+[16,"New York University (NYU)","United States","🇺🇸",80.3,[75.7,88.8,77.3,67.9,71.7]],
+[17,"University of Toronto","Canada","🇨🇦",78.8,[75.6,86.2,71.3,68.1,77.2]],
+[18,"Leiden University","Netherlands","🇳🇱",77.4,[71.2,84.1,71.9,84.7,83.6]],
+[19,"National University of Singapore (NUS)","Singapore","🇸🇬",77.2,[69.4,79.0,78.8,99.7,95.2]],
+[20,"KU Leuven","Belgium","🇧🇪",76.7,[72.3,83.1,69.3,100.0,72.1]],
+[21,"University of Michigan","United States","🇺🇸",76.4,[78.1,79.1,75.0,68.6,60.7]],
+[22,"University of Vienna","Austria","🇦🇹",75.7,[70.2,81.8,75.1,57.9,81.7]],
+[23,"Humboldt University of Berlin","Germany","🇩🇪",75.2,[69.9,84.9,65.6,70.8,74.1]],
+[24,"King's College London (KCL)","United Kingdom","🇬🇧",74.3,[73.5,74.1,75.7,67.4,79.4]],
+[25,"PSL Research University Paris","France","🇫🇷",72.9,[72.8,69.1,74.8,99.3,78.0]],
+[26,"Freie Universität Berlin","Germany","🇩🇪",72.2,[70.5,77.8,64.1,71.1,69.4]],
+[27,"Delft University of Technology","Netherlands","🇳🇱",71.8,[68.9,64.4,80.8,100.0,93.4]],
+[28,"University of Amsterdam","Netherlands","🇳🇱",71.5,[62.8,72.6,81.4,67.9,90.8]],
+[29,"Cornell University","United States","🇺🇸",71.4,[68.9,68.1,86.2,68.3,72.0]],
+[30,"Tsinghua University","China","🇨🇳",71.2,[66.4,65.9,90.8,100.0,71.0]]];
+
+const AH_QS=[
+[1,"University of Oxford","United Kingdom","🇬🇧",97.8],[2,"Harvard University","United States","🇺🇸",97.7],
+[3,"University of Cambridge","United Kingdom","🇬🇧",96.7],[4,"Stanford University","United States","🇺🇸",93.1],
+[5,"Yale University","United States","🇺🇸",91.2],[6,"Columbia University","United States","🇺🇸",91.1],
+[7,"University of California, Berkeley","United States","🇺🇸",91.0],[8,"University College London (UCL)","United Kingdom","🇬🇧",90.7],
+[9,"University of Edinburgh","United Kingdom","🇬🇧",90.4],[10,"New York University (NYU)","United States","🇺🇸",89.2],
+[11,"University of California, Los Angeles (UCLA)","United States","🇺🇸",88.9],[12,"Princeton University","United States","🇺🇸",88.5],
+[13,"Massachusetts Institute of Technology (MIT)","United States","🇺🇸",87.8],[14,"University of Toronto","Canada","🇨🇦",87.7],
+[15,"University of Chicago","United States","🇺🇸",86.8],[16,"The University of Melbourne","Australia","🇦🇺",86.3],
+[17,"National University of Singapore (NUS)","Singapore","🇸🇬",86.2],[18,"Université Paris 1 Panthéon-Sorbonne","France","🇫🇷",86.1],
+[19,"University of Hong Kong (HKU)","Hong Kong","🇭🇰",85.7],[20,"UNAM","Mexico","🇲🇽",85.1],
+["=21","King's College London (KCL)","United Kingdom","🇬🇧",85.0],["=21","Peking University","China","🇨🇳",85.0],
+[23,"University of British Columbia (UBC)","Canada","🇨🇦",83.9],["=24","Humboldt University of Berlin","Germany","🇩🇪",83.4],
+["=24","Universidad de Buenos Aires (UBA)","Argentina","🇦🇷",83.4],[26,"Pontificia Universidad Católica de Chile","Chile","🇨🇱",83.2],
+[27,"Tsinghua University","China","🇨🇳",83.1],["=28","The University of Sydney","Australia","🇦🇺",83.0],
+["=28","The University of Tokyo","Japan","🇯🇵",83.0],[30,"Freie Universität Berlin","Germany","🇩🇪",82.8]];
+
+const PSY_QS=[
+[1,"Harvard University","United States","🇺🇸",97.2],[2,"University of Cambridge","United Kingdom","🇬🇧",93.4],
+["=3","Stanford University","United States","🇺🇸",92.9],["=3","University of Oxford","United Kingdom","🇬🇧",92.9],
+[5,"University College London (UCL)","United Kingdom","🇬🇧",89.5],[6,"Yale University","United States","🇺🇸",88.8],
+[7,"Columbia University","United States","🇺🇸",87.5],[8,"University of Toronto","Canada","🇨🇦",87.4],
+[9,"University of Amsterdam","Netherlands","🇳🇱",87.0],[10,"Massachusetts Institute of Technology (MIT)","United States","🇺🇸",86.7],
+[11,"University of California, Los Angeles (UCLA)","United States","🇺🇸",86.3],[12,"University of California, Berkeley","United States","🇺🇸",86.0],
+[13,"New York University (NYU)","United States","🇺🇸",85.6],[14,"University of Michigan","United States","🇺🇸",84.7],
+["=15","King's College London (KCL)","United Kingdom","🇬🇧",83.8],["=15","National University of Singapore (NUS)","Singapore","🇸🇬",83.8],
+["=15","University of Pennsylvania","United States","🇺🇸",83.8],[18,"Princeton University","United States","🇺🇸",83.4],
+[19,"London School of Economics (LSE)","United Kingdom","🇬🇧",82.3],[20,"The University of Melbourne","Australia","🇦🇺",82.1],
+[21,"University of British Columbia (UBC)","Canada","🇨🇦",81.8],[22,"McGill University","Canada","🇨🇦",81.3],
+[23,"University of Edinburgh","United Kingdom","🇬🇧",80.9],[24,"KU Leuven","Belgium","🇧🇪",80.7],
+[25,"Nanyang Technological University (NTU)","Singapore","🇸🇬",79.7],[26,"UNSW Sydney","Australia","🇦🇺",79.5],
+[27,"The University of Queensland","Australia","🇦🇺",79.1],["=28","University of Auckland","New Zealand","🇳🇿",78.9],
+["=28","University of Chicago","United States","🇺🇸",78.9],["=28","Utrecht University","Netherlands","🇳🇱",78.9]];
+
+const PSY_THE=[
+[1,"University of Cambridge","United Kingdom","🇬🇧",null],[2,"Stanford University","United States","🇺🇸",null],
+[3,"Princeton University","United States","🇺🇸",null],[4,"Harvard University","United States","🇺🇸",null],
+[5,"University of California, Berkeley","United States","🇺🇸",null],[6,"University College London (UCL)","United Kingdom","🇬🇧",null],
+[7,"University of Chicago","United States","🇺🇸",null],[8,"Yale University","United States","🇺🇸",null],
+[9,"University of Pennsylvania","United States","🇺🇸",null],[10,"University of Michigan – Ann Arbor","United States","🇺🇸",null]];
+
+/* ug: 1 = degree-granting UG journalism · 0 = no UG journalism degree · null = general media/comms UG only */
+const MED_QS=[
+[1,"University of Amsterdam","Netherlands","🇳🇱",96.8,null],
+[2,"Nanyang Technological University (NTU)","Singapore","🇸🇬",91.1,1],
+[3,"Harvard University","United States","🇺🇸",89.0,0],
+[4,"University of Texas at Austin","United States","🇺🇸",88.4,1],
+[5,"Stanford University","United States","🇺🇸",88.1,0],
+[6,"London School of Economics (LSE)","United Kingdom","🇬🇧",87.5,0],
+[7,"University of Pennsylvania","United States","🇺🇸",86.5,null],
+[8,"University of Southern California (USC)","United States","🇺🇸",86.4,1],
+[9,"Columbia University","United States","🇺🇸",85.7,0],
+["=10","National University of Singapore (NUS)","Singapore","🇸🇬",85.1,null],
+["=10","New York University (NYU)","United States","🇺🇸",85.1,1],
+[12,"University of Cambridge","United Kingdom","🇬🇧",84.9,0],
+[13,"University of Vienna","Austria","🇦🇹",84.7,1],
+[14,"University of California, Berkeley","United States","🇺🇸",84.1,0],
+[15,"University of Wisconsin–Madison","United States","🇺🇸",83.7,1],
+[16,"Chinese University of Hong Kong (CUHK)","Hong Kong","🇭🇰",83.2,1],
+[17,"Cornell University","United States","🇺🇸",83.1,null],
+[18,"Goldsmiths, University of London","United Kingdom","🇬🇧",82.8,1],
+["=19","King's College London (KCL)","United Kingdom","🇬🇧",82.7,null],
+["=19","Queensland University of Technology (QUT)","Australia","🇦🇺",82.7,1],
+[21,"University of Toronto","Canada","🇨🇦",82.6,null],
+[22,"The University of Melbourne","Australia","🇦🇺",82.5,1],
+[23,"Michigan State University","United States","🇺🇸",82.2,1],
+[24,"LMU Munich","Germany","🇩🇪",82.1,null],
+[25,"University of California, Los Angeles (UCLA)","United States","🇺🇸",81.7,0],
+[26,"Northwestern University","United States","🇺🇸",81.5,1],
+[27,"University of Zurich","Switzerland","🇨🇭",81.4,null],
+[28,"The University of Sydney","Australia","🇦🇺",81.3,1],
+[29,"Pennsylvania State University","United States","🇺🇸",81.1,1],
+["=30","Freie Universität Berlin","Germany","🇩🇪",80.9,1],
+["=30","Yale University","United States","🇺🇸",80.9,0]];
+
+const PILLAR_LABELS=["Teaching","Research Env.","Research Quality","Industry","Intl. Outlook"];
+
+const URLS={
+"Massachusetts Institute of Technology (MIT)":"https://www.mit.edu","Stanford University":"https://www.stanford.edu",
+"University of Cambridge":"https://www.cam.ac.uk","University of Oxford":"https://www.ox.ac.uk",
+"Harvard University":"https://www.harvard.edu","University of California, Berkeley":"https://www.berkeley.edu",
+"Princeton University":"https://www.princeton.edu","University College London (UCL)":"https://www.ucl.ac.uk",
+"Yale University":"https://www.yale.edu","University of Chicago":"https://www.uchicago.edu",
+"University of Edinburgh":"https://www.ed.ac.uk","Columbia University":"https://www.columbia.edu",
+"University of California, Los Angeles (UCLA)":"https://www.ucla.edu","University of Pennsylvania":"https://www.upenn.edu",
+"LMU Munich":"https://www.lmu.de/en/","New York University (NYU)":"https://www.nyu.edu",
+"University of Toronto":"https://www.utoronto.ca","Leiden University":"https://www.universiteitleiden.nl/en",
+"National University of Singapore (NUS)":"https://www.nus.edu.sg","KU Leuven":"https://www.kuleuven.be/english/",
+"University of Michigan":"https://www.umich.edu","University of Michigan – Ann Arbor":"https://www.umich.edu",
+"University of Vienna":"https://www.univie.ac.at/en/","Humboldt University of Berlin":"https://www.hu-berlin.de/en",
+"King's College London (KCL)":"https://www.kcl.ac.uk","PSL Research University Paris":"https://psl.eu/en",
+"Freie Universität Berlin":"https://www.fu-berlin.de/en/","Delft University of Technology":"https://www.tudelft.nl/en/",
+"University of Amsterdam":"https://www.uva.nl/en","Cornell University":"https://www.cornell.edu",
+"Tsinghua University":"https://www.tsinghua.edu.cn/en/","The University of Melbourne":"https://www.unimelb.edu.au",
+"Université Paris 1 Panthéon-Sorbonne":"https://www.pantheonsorbonne.fr/en","University of Hong Kong (HKU)":"https://www.hku.hk",
+"UNAM":"https://www.unam.mx","Peking University":"https://english.pku.edu.cn",
+"University of British Columbia (UBC)":"https://www.ubc.ca","Universidad de Buenos Aires (UBA)":"https://www.uba.ar",
+"Pontificia Universidad Católica de Chile":"https://www.uc.cl/en","The University of Sydney":"https://www.sydney.edu.au",
+"The University of Tokyo":"https://www.u-tokyo.ac.jp/en/","London School of Economics (LSE)":"https://www.lse.ac.uk",
+"McGill University":"https://www.mcgill.ca","Nanyang Technological University (NTU)":"https://www.ntu.edu.sg",
+"UNSW Sydney":"https://www.unsw.edu.au","The University of Queensland":"https://www.uq.edu.au",
+"University of Auckland":"https://www.auckland.ac.nz","Utrecht University":"https://www.uu.nl/en",
+"University of Texas at Austin":"https://www.utexas.edu","University of Southern California (USC)":"https://www.usc.edu",
+"University of Wisconsin–Madison":"https://www.wisc.edu","Chinese University of Hong Kong (CUHK)":"https://www.cuhk.edu.hk/english/",
+"Goldsmiths, University of London":"https://www.gold.ac.uk","Queensland University of Technology (QUT)":"https://www.qut.edu.au",
+"Michigan State University":"https://msu.edu","Northwestern University":"https://www.northwestern.edu",
+"University of Zurich":"https://www.uzh.ch/en.html","Pennsylvania State University":"https://www.psu.edu"};
+
+/* ================= STATE ================= */
+const state={
+  ah:{src:"the",q:"",country:""},
+  psy:{src:"qs",q:"",country:""},
+  med:{src:"qs",q:"",country:"",ug:"all"},
+  shortlist:{}  /* key: subj|name -> {name,country,flag,subj,cat: 'dream'|'reach'|'backup'} */
+};
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+function datasetFor(subj){
+  if(subj==="ah") return state.ah.src==="the"?AH_THE:AH_QS;
+  if(subj==="psy") return state.psy.src==="qs"?PSY_QS:PSY_THE;
+  return MED_QS;
+}
+function fillCountries(subj){
+  const sel=$(`select.country[data-for="${subj}"]`);
+  const all=[...new Set([].concat(subj==="ah"?[...AH_THE,...AH_QS]:subj==="psy"?[...PSY_QS,...PSY_THE]:MED_QS).map(r=>r[2]))].sort();
+  sel.innerHTML='<option value="">All countries</option>'+all.map(c=>`<option>${c}</option>`).join("");
+}
+function ugBadge(ug){
+  if(ug===1) return '<span class="badge ok">UG journalism degree</span>';
+  if(ug===0) return '<span class="badge warn">No UG journalism</span>';
+  return '';
+}
+function starKey(subj,name){return subj+"|"+name}
+
+/* ================= RENDER ================= */
+function render(subj){
+  const st=state[subj], data=datasetFor(subj), list=$(`#list-${subj}`);
+  const q=st.q.toLowerCase();
+  let rows=data.filter(r=>(!q||r[1].toLowerCase().includes(q))&&(!st.country||r[2]===st.country));
+  if(subj==="med"&&st.ug==="yes") rows=rows.filter(r=>r[5]===1);
+  const srcName= subj==="med" ? "QS Communication & Media Studies 2026"
+    : (st.src==="the"?"THE 2026 (Teaching·Research·Industry·Intl, 18 indicators)":"QS 2026 (reputation-weighted)");
+  $(`#meta-${subj}`).innerHTML=`<b>${rows.length}</b> shown · ${srcName}${subj==="psy"&&st.src==="the"?" · full 11–30 not yet published in mirror sources":""}`;
+
+  if(!rows.length){list.innerHTML='<div class="empty">No universities match — clear the search or country filter.</div>';return;}
+
+  list.innerHTML=rows.map(r=>{
+    const [rank,name,country,flag,score]=r;
+    const key=starKey(subj,name), pick=state.shortlist[key], cat=pick?pick.cat:"";
+    const hasPillars=subj==="ah"&&state.ah.src==="the";
+    const pillars=hasPillars? `<div class="pillars">${r[5].map((v,i)=>`<div class="pill"><div class="lab">${PILLAR_LABELS[i]}</div><div class="num">${v.toFixed(1)}</div><div class="mini"><i style="width:${v}%"></i></div></div>`).join("")}</div>`:"";
+    const badge= subj==="med"? ugBadge(r[5]) : "";
+    const scoreHtml= score!=null ? `<div class="score"><div class="val">${score.toFixed(1)}</div><div class="bar"><i style="width:${score}%"></i></div></div>` : "";
+    const url=URLS[name];
+    const nameHtml=url?`<a class="namelink" href="${url}" target="_blank" rel="noopener">${name}<span class="ext">↗</span></a>`:name;
+    const safe=name.replace(/"/g,'&quot;');
+    return `<div class="row ${cat?'cat-'+cat:''}" data-key="${key}">
+      <div class="rank">${rank}<small>rank</small></div>
+      <div class="uni">
+        <div class="name">${nameHtml}</div>
+        <div class="country">${flag} ${country}${hasPillars?` · <button class="expander" data-exp>pillar scores</button>`:""}</div>
+        ${badge?`<div class="badges">${badge}</div>`:""}
+      </div>
+      <div class="right">${scoreHtml}
+        <div class="cats" data-name="${safe}" data-country="${country}" data-flag="${flag}" data-subj="${subj}">
+          <button class="catbtn d ${cat==='dream'?'on':''}" data-cat="dream" title="Dream" aria-label="Mark ${safe} as Dream">D</button>
+          <button class="catbtn r ${cat==='reach'?'on':''}" data-cat="reach" title="Reachable" aria-label="Mark ${safe} as Reachable">R</button>
+          <button class="catbtn b ${cat==='backup'?'on':''}" data-cat="backup" title="Backup" aria-label="Mark ${safe} as Backup">B</button>
+        </div>
+      </div>
+      ${pillars}
+    </div>`;
+  }).join("");
+}
+
+/* ================= TRAY ================= */
+function renderTray(){
+  const items=Object.values(state.shortlist);
+  $("#trayCount").textContent=items.length;
+  const body=$("#trayBody");
+  if(!items.length){body.innerHTML='<div class="tray-empty">Nothing picked yet. Tap D (Dream), R (Reachable) or B (Backup) on any university to plan here — across all three subjects.</div>';return;}
+  const label={ah:"A&H",psy:"PSY",med:"MEDIA"};
+  const groups=[["dream","Dream"],["reach","Reachable"],["backup","Backup"]];
+  body.innerHTML=groups.map(([cat,title])=>{
+    const g=items.filter(i=>i.cat===cat);
+    if(!g.length)return "";
+    return `<div class="tray-group ${cat}"><span class="dot"></span>${title} · ${g.length}</div>`+
+      g.map(it=>{
+        const url=URLS[it.name];
+        const nm=url?`<a href="${url}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline dotted;text-underline-offset:3px">${it.name}</a>`:it.name;
+        return `<div class="tray-item">
+          <span>${it.flag} ${nm} <span style="opacity:.55;font-size:.75rem">· ${it.country}</span></span>
+          <span style="display:flex;align-items:center;gap:8px"><span class="subj ${it.subj}">${label[it.subj]}</span>
+          <button data-remove="${starKey(it.subj,it.name).replace(/"/g,'&quot;')}" aria-label="Remove">✕</button></span>
+        </div>`;
+      }).join("");
+  }).join("")
+  +'<div class="tray-hint">Picks live in this session only — screenshot or note down the final plan.</div>';
+}
+
+/* ================= EVENTS ================= */
+$$(".tab").forEach(t=>t.addEventListener("click",()=>{
+  $$(".tab").forEach(x=>x.classList.remove("active")); t.classList.add("active");
+  $$(".panel").forEach(p=>p.classList.remove("active"));
+  $("#panel-"+t.dataset.tab).classList.add("active");
+}));
+
+$$(".seg[data-for]").forEach(seg=>seg.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  seg.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  const subj=seg.dataset.for; state[subj].src=b.dataset.src; render(subj);
+}));
+$$(".seg[data-ugfilter]").forEach(seg=>seg.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  seg.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  state.med.ug=b.dataset.ug; render("med");
+}));
+$$("input.search").forEach(inp=>inp.addEventListener("input",()=>{state[inp.dataset.for].q=inp.value;render(inp.dataset.for)}));
+$$("select.country").forEach(sel=>sel.addEventListener("change",()=>{state[sel.dataset.for].country=sel.value;render(sel.dataset.for)}));
+
+document.addEventListener("click",e=>{
+  const cb=e.target.closest(".catbtn");
+  if(cb){
+    const wrapEl=cb.closest(".cats");
+    const {name,country,flag,subj}=wrapEl.dataset, key=starKey(subj,name), cat=cb.dataset.cat;
+    if(state.shortlist[key]&&state.shortlist[key].cat===cat) delete state.shortlist[key]; /* tap again to clear */
+    else state.shortlist[key]={name,country,flag,subj,cat};
+    render(subj); renderTray(); return;
+  }
+  const exp=e.target.closest("[data-exp]");
+  if(exp){exp.closest(".row").classList.toggle("open");return;}
+  const rem=e.target.closest("[data-remove]");
+  if(rem){delete state.shortlist[rem.dataset.remove];renderTray();["ah","psy","med"].forEach(render);return;}
+});
+
+const tray=$("#tray");
+function toggleTray(){tray.classList.toggle("openT");$("#trayArrow").textContent=tray.classList.contains("openT")?"▼ close":"▲ open"}
+$("#trayHead").addEventListener("click",toggleTray);
+$("#trayHead").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleTray()}});
+
+/* ================= CONSENSUS ================= */
+(function(){
+  const theNames=new Set(AH_THE.map(r=>r[1])), both=AH_QS.filter(r=>theNames.has(r[1])).map(r=>r[1]);
+  $("#consensus").innerHTML=both.map(n=>`<span class="chip">${n}</span>`).join("");
+})();
+
+/* ================= INIT ================= */
+["ah","psy","med"].forEach(s=>{fillCountries(s);render(s)});
+renderTray();
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>University Selector — Arts & Humanities · Psychology · Journalism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBFAF5; --card:#FFFFFF; --ink:#22263B; --ink-soft:#5A5E75; --line:#E6E3D8;
+  --hl:#FFF3A6; --hl-deep:#F2C94C;
+  --ah:#7C4DBE; --ah-soft:#F1EAFB;
+  --psy:#0E8A7B; --psy-soft:#E4F4F1;
+  --med:#D25B33; --med-soft:#FBEAE3;
+  --note:#3E5C9A; --note-soft:#E9EEF8;
+  --ok:#0E8A7B; --warn:#D25B33;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:120px}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+
+/* ---------- top status bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 0;flex-wrap:wrap}
+.sync{font-size:.72rem;font-weight:600;color:var(--ink-soft);display:inline-flex;align-items:center;gap:6px}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:#B7B3A4}
+.sync.on .dot{background:var(--ok)} .sync.off .dot{background:var(--warn)}
+.lockbtn{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-size:.76rem;font-weight:600;color:var(--ink);padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.lockbtn:hover{border-color:var(--ink)}
+.lockbtn .st{color:var(--ink-soft)}
+
+/* ---------- header ---------- */
+header{padding:14px 0 10px}
+.eyebrow{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+h1{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(2rem,5.5vw,3.1rem);line-height:1.05;margin:.35rem 0 .5rem}
+h1 .hl{background:linear-gradient(transparent 58%, var(--hl) 58%);padding:0 .1em}
+.sub{color:var(--ink-soft);max-width:640px;font-size:.95rem}
+.sub b{color:var(--ink)}
+
+/* ---------- tabs ---------- */
+nav.tabs{display:flex;gap:6px;margin:22px 0 0;border-bottom:2px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:.9rem;color:var(--ink-soft);padding:10px 14px 12px;cursor:pointer;white-space:nowrap;position:relative;border-radius:8px 8px 0 0}
+.tab:hover{color:var(--ink)}
+.tab::after{content:'';position:absolute;left:10px;right:10px;bottom:-2px;height:3px;border-radius:2px;background:transparent}
+.tab.active{color:var(--ink)}
+.tab.active[data-tab="ah"]::after{background:var(--ah)}
+.tab.active[data-tab="psy"]::after{background:var(--psy)}
+.tab.active[data-tab="med"]::after{background:var(--med)}
+.tab.active[data-tab="notes"]::after{background:var(--note)}
+.tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- view mode (All / My Picks) ---------- */
+.viewrow{display:flex;align-items:center;gap:10px;margin:16px 0 2px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#EFEDE3;border-radius:999px;padding:3px}
+.seg button{appearance:none;border:0;background:none;font:inherit;font-size:.8rem;font-weight:600;color:var(--ink-soft);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.viewrow .hint{font-size:.74rem;color:var(--ink-soft)}
+
+/* ---------- controls ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 14px}
+input.search{flex:1;min-width:170px;font:inherit;font-size:.88rem;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+input.search:focus{outline:none;border-color:var(--ink)}
+select.country{font:inherit;font-size:.85rem;font-weight:500;padding:9px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;max-width:180px}
+.meta-line{font-size:.78rem;color:var(--ink-soft);margin:0 0 10px}
+.meta-line b{color:var(--ink)}
+
+/* ---------- rows ---------- */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;transition:box-shadow .15s, background .2s}
+.row:hover{box-shadow:0 3px 14px rgba(34,38,59,.07)}
+.row.cat-dream{background:linear-gradient(90deg,#FFF3D0 0%,#FFFBEF 55%,var(--card) 100%);border-color:#E4C36A}
+.row.cat-reach{background:linear-gradient(90deg,#DFF3EF 0%,#F2FBF9 55%,var(--card) 100%);border-color:#8FCFC3}
+.row.cat-backup{background:linear-gradient(90deg,#E8EDF5 0%,#F5F8FC 55%,var(--card) 100%);border-color:#AFC0DA}
+.rank{font-family:'Fraunces',serif;font-weight:700;font-size:1.35rem;text-align:center;line-height:1}
+.rank small{display:block;font-family:'Inter',sans-serif;font-size:.58rem;font-weight:600;letter-spacing:.08em;color:var(--ink-soft);margin-top:2px}
+.tab-ah .rank{color:var(--ah)} .tab-psy .rank{color:var(--psy)} .tab-med .rank{color:var(--med)}
+.uni .name{font-weight:600;font-size:.95rem}
+.uni .country{font-size:.78rem;color:var(--ink-soft)}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.badge{font-size:.65rem;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.02em}
+.badge.ok{background:var(--psy-soft);color:var(--psy)}
+.badge.warn{background:var(--med-soft);color:var(--med)}
+.badge.note{background:var(--note-soft);color:var(--note)}
+.right{display:flex;align-items:center;gap:10px}
+.score{text-align:right;min-width:64px}
+.score .val{font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.score .bar{width:64px;height:5px;border-radius:3px;background:#EEEBDF;margin-top:4px;overflow:hidden}
+.score .bar i{display:block;height:100%;border-radius:3px}
+.tab-ah .bar i{background:var(--ah)} .tab-psy .bar i{background:var(--psy)} .tab-med .bar i{background:var(--med)}
+.uni a.namelink{color:inherit;text-decoration:none;border-bottom:1.5px dotted #C9C5B4}
+.uni a.namelink:hover{border-bottom-color:var(--ink)}
+.uni a.namelink .ext{font-size:.7rem;opacity:.5;margin-left:2px}
+.rowlinks{display:inline-flex;gap:10px;align-items:center;margin-left:2px}
+.cats{display:inline-flex;gap:4px}
+.catbtn{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-size:.68rem;font-weight:700;width:26px;height:26px;border-radius:8px;color:#A9A597;transition:transform .1s}
+.catbtn:hover{transform:scale(1.12);color:var(--ink)}
+.catbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.catbtn.d.on{background:#F2C94C;border-color:#C9930F;color:#5B4200}
+.catbtn.r.on{background:var(--psy);border-color:var(--psy);color:#fff}
+.catbtn.b.on{background:#5A6B8C;border-color:#5A6B8C;color:#fff}
+.expander{appearance:none;border:0;background:none;cursor:pointer;font-size:.72rem;font-weight:600;color:var(--ink-soft);padding:4px 2px;text-decoration:underline dotted;text-underline-offset:3px}
+.expander:hover{color:var(--ink)}
+.pillars{grid-column:1/-1;display:none;gap:14px;flex-wrap:wrap;padding:10px 4px 2px;border-top:1px dashed var(--line);margin-top:4px}
+.row.open .pillars{display:flex}
+.pill{min-width:96px}
+.pill .lab{font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.pill .num{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.pill .mini{width:96px;height:4px;background:#EEEBDF;border-radius:2px;margin-top:3px}
+.pill .mini i{display:block;height:100%;border-radius:2px;background:var(--ah)}
+.empty{padding:34px;text-align:center;color:var(--ink-soft);font-size:.9rem;border:1.5px dashed var(--line);border-radius:var(--radius)}
+
+/* ---------- drill-down ---------- */
+.drill{grid-column:1/-1;display:none;border-top:1px dashed var(--line);margin-top:6px;padding-top:12px}
+.row.dopen .drill{display:block}
+.drill-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{background:#FCFBF6;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.field.wide{grid-column:1/-1}
+.field .lab{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.field .val{font-size:.86rem;color:var(--ink);white-space:pre-wrap}
+.field .val.empty-val{color:#A9A597;font-style:italic}
+.courses{list-style:none;display:flex;flex-direction:column;gap:4px}
+.courses li{font-size:.85rem}
+.courses a{color:var(--ah);text-decoration:none;border-bottom:1px dotted}
+.tab-psy .courses a{color:var(--psy)} .tab-med .courses a{color:var(--med)}
+.drill input,.drill textarea{width:100%;font:inherit;font-size:.85rem;padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin-top:2px}
+.drill textarea{resize:vertical;min-height:52px}
+.drill .courseedit{display:flex;gap:6px;margin-top:4px}
+.drill .courseedit input{margin-top:0}
+.drill-meta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px;font-size:.74rem;color:var(--ink-soft)}
+.drill-meta a{color:var(--ink-soft)}
+.stale{color:var(--warn);font-weight:600}
+.drill-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-size:.78rem;font-weight:600;color:var(--ink);padding:7px 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{opacity:.9}
+.btn.ghost{border-color:transparent;color:var(--ink-soft)}
+.btn.small{font-size:.72rem;padding:5px 10px}
+.notebox{margin-top:12px;background:var(--note-soft);border-left:4px solid var(--note);border-radius:0 10px 10px 0;padding:10px 12px}
+.notebox .lab{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--note);margin-bottom:4px}
+.notebox .val{font-size:.86rem;white-space:pre-wrap}
+.notebox .val.empty-val{color:#8FA0C0;font-style:italic}
+
+/* ---------- panels & notes tab ---------- */
+.panel{display:none}
+.panel.active{display:block}
+.callout{background:var(--note-soft);border-left:4px solid var(--note);border-radius:0 12px 12px 0;padding:12px 16px;font-size:.85rem;color:var(--ink);margin:6px 0 16px}
+.callout b{color:var(--note)}
+.notes h2{font-family:'Fraunces',serif;font-size:1.35rem;margin:26px 0 8px}
+.notes h2:first-child{margin-top:14px}
+.notes p,.notes li{font-size:.9rem;color:var(--ink)}
+.notes ul{padding-left:20px;margin:8px 0}
+.notes li{margin:6px 0}
+.notes .tag{font-weight:700}
+.notes .tag.no{color:var(--med)} .notes .tag.yes{color:var(--psy)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.notecard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.notecard h3{font-family:'Fraunces',serif;font-size:1.05rem;margin-bottom:6px}
+.consensus{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{font-size:.78rem;font-weight:600;background:var(--ah-soft);color:var(--ah);padding:5px 12px;border-radius:999px}
+
+/* ---------- shortlist tray ---------- */
+.tray{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;transform:translateY(calc(100% - 46px));transition:transform .25s ease;z-index:50;box-shadow:0 -6px 24px rgba(34,38,59,.25)}
+.tray.openT{transform:translateY(0)}
+.tray-head{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;cursor:pointer}
+.tray-head .t{font-weight:600;font-size:.88rem;display:flex;align-items:center;gap:8px}
+.tray-count{background:var(--hl-deep);color:var(--ink);font-weight:700;font-size:.75rem;min-width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.tray-body{max-height:36vh;overflow:auto;padding:0 20px 16px}
+.tray-group{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:12px 0 2px;display:flex;align-items:center;gap:6px}
+.tray-group .dot{width:9px;height:9px;border-radius:50%}
+.tray-group.dream{color:#F2C94C}.tray-group.dream .dot{background:#F2C94C}
+.tray-group.reach{color:#6FD8C8}.tray-group.reach .dot{background:#6FD8C8}
+.tray-group.backup{color:#AFC0DA}.tray-group.backup .dot{background:#AFC0DA}
+.tray-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:.85rem}
+.tray-item .subj{font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.04em}
+.subj.ah{background:var(--ah)} .subj.psy{background:var(--psy)} .subj.med{background:var(--med)}
+.tray-item button{appearance:none;border:0;background:none;color:#fff;opacity:.6;cursor:pointer;font-size:1rem}
+.tray-item button:hover{opacity:1}
+.tray-empty{padding:14px 0 6px;font-size:.82rem;opacity:.7}
+.tray-hint{font-size:.72rem;opacity:.55;padding-top:8px}
+
+/* ---------- toast + modal ---------- */
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%) translateY(-120%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:.82rem;font-weight:500;z-index:80;transition:transform .25s ease;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--warn)}
+.modal{position:fixed;inset:0;background:rgba(34,38,59,.45);display:none;align-items:center;justify-content:center;z-index:90;padding:18px}
+.modal.show{display:flex}
+.modal .box{background:var(--card);border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{font-family:'Fraunces',serif;font-size:1.25rem;margin-bottom:6px}
+.modal p{font-size:.85rem;color:var(--ink-soft);margin-bottom:12px}
+.modal input{width:100%;font:inherit;font-size:.9rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:12px}
+.modal .row-btn{display:flex;gap:8px;justify-content:flex-end}
+
+/* ---------- research page (per selected university) ---------- */
+body.research-open > header,
+body.research-open > .wrap,
+body.research-open > .tray { display:none !important; }
+.research-page{display:none}
+body.research-open .research-page{display:block}
+.rwrap{max-width:820px;margin:0 auto;padding:20px 18px 96px}
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.rhome{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font:inherit;font-size:.8rem;font-weight:600;color:var(--ink);padding:7px 14px;border-radius:999px}
+.rhome:hover{border-color:var(--ink)}
+.rhead .flag{font-size:1.6rem}
+.rhead h2{font-family:'Fraunces',serif;font-size:clamp(1.5rem,4.5vw,2.2rem);line-height:1.1;margin:2px 0}
+.rhead .rmeta{font-size:.82rem;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.rhead .rmeta a{color:var(--ink-soft)}
+.rbadges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rbadge{font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
+.rbadge.dream{background:#C9930F}.rbadge.reach{background:var(--psy)}.rbadge.backup{background:#5A6B8C}
+.rquick{background:#FCFBF6;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0}
+.rquick h3{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+.rquick .qrow{font-size:.84rem;padding:5px 0;border-top:1px dashed var(--line)}
+.rquick .qrow:first-of-type{border-top:0}
+.rquick .qsub{font-weight:700}
+.rquick .muted{color:var(--ink-soft)}
+.rsection{margin:18px 0}
+.rsection label{display:block;font-weight:700;font-size:.9rem;margin-bottom:2px}
+.rsection .help{font-size:.76rem;color:var(--ink-soft);margin-bottom:6px}
+.rsection textarea{width:100%;font:inherit;font-size:.9rem;line-height:1.5;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical;min-height:96px}
+.rsection textarea:focus{outline:none;border-color:var(--ink)}
+.rsection textarea.log{min-height:160px}
+.rsavebar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px;display:none;align-items:center;justify-content:space-between;gap:12px;z-index:60;box-shadow:0 -4px 16px rgba(34,38,59,.08)}
+body.research-open .rsavebar{display:flex}
+.rsavebar .status{font-size:.78rem;color:var(--ink-soft)}
+.rsavebar .status.dirty{color:var(--med);font-weight:600}
+.rnotice{background:var(--note-soft);border-left:4px solid var(--note);border-radius:0 12px 12px 0;padding:16px;font-size:.9rem}
+
+footer{margin:44px 0 30px;font-size:.72rem;color:var(--ink-soft)}
+footer a{color:var(--ink-soft)}
+
+@media(max-width:640px){
+  .row{grid-template-columns:40px 1fr auto;padding:11px 12px}
+  .rank{font-size:1.1rem}
+  .score{min-width:52px}.score .bar{width:52px}
+  .grid2{grid-template-columns:1fr}
+  .drill-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="topbar">
+    <div class="eyebrow">2026 World University Rankings · Bachelors Reference</div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="sync" id="syncStatus"><span class="dot"></span><span class="txt">Loading…</span></span>
+      <button class="lockbtn" id="lockBtn" aria-label="Unlock editing">🔒 <span class="st">Locked</span></button>
+    </div>
+  </div>
+  <h1>University <span class="hl">Selector</span></h1>
+  <p class="sub">Top 30 worldwide in <b>Arts &amp; Humanities</b>, <b>Psychology</b>, and <b>Journalism / Media</b> — from THE and QS subject rankings 2026. Mark each <b>D</b>ream, <b>R</b>eachable or <b>B</b>ackup, open <b>Details</b> to compare entry requirements, courses, cost and duration for an international (India) applicant, and jot notes. Everything you change is <b>saved automatically</b>.</p>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="ah" role="tab">Arts &amp; Humanities</button>
+    <button class="tab" data-tab="psy" role="tab">Psychology</button>
+    <button class="tab" data-tab="med" role="tab">Journalism / Media</button>
+    <button class="tab" data-tab="notes" role="tab">Bachelors Notes</button>
+  </nav>
+
+  <div class="viewrow" id="viewRow">
+    <div class="seg" id="viewSeg">
+      <button class="on" data-view="all">All universities</button>
+      <button data-view="picks">My picks only</button>
+    </div>
+    <span class="hint" id="viewHint"></span>
+  </div>
+
+  <!-- ============ ARTS & HUMANITIES ============ -->
+  <section class="panel active tab-ah" id="panel-ah">
+    <div class="controls">
+      <div class="seg" data-for="ah">
+        <button class="on" data-src="the">THE 2026</button>
+        <button data-src="qs">QS 2026</button>
+      </div>
+      <input class="search" data-for="ah" type="search" placeholder="Search university…" aria-label="Search arts and humanities universities">
+      <select class="country" data-for="ah" aria-label="Filter by country"><option value="">All countries</option></select>
+    </div>
+    <p class="meta-line" id="meta-ah"></p>
+    <div class="list" id="list-ah"></div>
+  </section>
+
+  <!-- ============ PSYCHOLOGY ============ -->
+  <section class="panel tab-psy" id="panel-psy">
+    <div class="controls">
+      <div class="seg" data-for="psy">
+        <button class="on" data-src="qs">QS 2026 (Top 30)</button>
+        <button data-src="the">THE 2026 (Top 10)</button>
+      </div>
+      <input class="search" data-for="psy" type="search" placeholder="Search university…" aria-label="Search psychology universities">
+      <select class="country" data-for="psy" aria-label="Filter by country"><option value="">All countries</option></select>
+    </div>
+    <p class="meta-line" id="meta-psy"></p>
+    <div class="list" id="list-psy"></div>
+  </section>
+
+  <!-- ============ JOURNALISM / MEDIA ============ -->
+  <section class="panel tab-med" id="panel-med">
+    <div class="callout"><b>No pure "Journalism" ranking exists.</b> This is QS <b>Communication &amp; Media Studies 2026</b> — the closest global proxy. It rewards media <i>research</i>, so check the badge on each row: several top-ranked universities offer no undergraduate journalism degree at all.</div>
+    <div class="controls">
+      <input class="search" data-for="med" type="search" placeholder="Search university…" aria-label="Search journalism and media universities">
+      <select class="country" data-for="med" aria-label="Filter by country"><option value="">All countries</option></select>
+      <div class="seg" data-ugfilter="med">
+        <button class="on" data-ug="all">All</button>
+        <button data-ug="yes">UG journalism only</button>
+      </div>
+    </div>
+    <p class="meta-line" id="meta-med"></p>
+    <div class="list" id="list-med"></div>
+  </section>
+
+  <!-- ============ NOTES ============ -->
+  <section class="panel notes" id="panel-notes">
+    <div class="callout"><b>Read this before comparing ranks.</b> All three tables are department-level <i>research</i> rankings, not undergraduate program rankings. The gap matters most in journalism.</div>
+    <h2>Where rank ≠ the undergrad reality</h2>
+    <ul>
+      <li><span class="tag no">No journalism bachelors:</span> Oxford, Cambridge, Harvard, Yale — none offer one. The classic UK route is an English / History / PPE degree, then a postgrad diploma or newsroom scheme. Columbia's famous journalism school is <b>graduate-only</b>.</li>
+      <li><span class="tag yes">Strong true UG journalism degrees:</span> Northwestern (Medill), USC (Annenberg), UT Austin (Moody), NYU, Wisconsin–Madison, Michigan State, Penn State · Goldsmiths &amp; Cardiff in the UK · QUT &amp; Melbourne in Australia · NTU (Wee Kim Wee) in Singapore.</li>
+      <li><b>Psychology translates cleanly</b> — nearly every top-30 school offers a UG degree. Oxbridge entry is course-specific: Cambridge's <b>PBS Tripos</b>, Oxford's <b>Experimental Psychology (or PPL)</b>.</li>
+      <li><b>Arts &amp; Humanities:</b> MIT tops THE, but undergrads are admitted to MIT as a whole with STEM-heavy requirements. A humanities-first student usually gets a better UG fit at Oxbridge, Chicago, Yale, or Edinburgh.</li>
+    </ul>
+    <div class="grid2">
+      <div class="notecard">
+        <h3>UK system</h3>
+        <p>Apply to <b>one named course</b> (UCAS, max 5 choices; Oxford <i>or</i> Cambridge, not both). 3 years, deep from day one, lower total cost. Best if the subject is already certain.</p>
+      </div>
+      <div class="notecard">
+        <h3>US system</h3>
+        <p>Apply to the <b>university</b>, declare a major by year 2. 4 years, flexible — a student torn between writing and psychology keeps both doors open longer.</p>
+      </div>
+    </div>
+    <h2>Methodology in one line each</h2>
+    <ul>
+      <li><b>THE:</b> 18 indicators — Teaching 30% · Research Environment 30% · Research Quality 30% · Industry 2.5% · International Outlook 7.5%. Best signal for research + teaching depth.</li>
+      <li><b>QS:</b> Reputation-heavy — Academic 30% + Employer 15% ≈ half the score. Best signal for prestige and employability recognition.</li>
+    </ul>
+    <h2>Consensus — in both THE &amp; QS Arts &amp; Humanities top 30</h2>
+    <p>Safest bets whichever methodology you trust:</p>
+    <div class="consensus" id="consensus"></div>
+  </section>
+
+  <footer>
+    Sources: Times Higher Education World University Rankings by Subject 2026 · QS World University Rankings by Subject 2026. THE Psychology shown top-10 only. Drill-down data (requirements, courses, cost, duration) is a curated starter — <b>always verify at the university's official page</b> via the source link before deciding.
+  </footer>
+</div>
+
+<!-- ============ RESEARCH PAGE (per selected university) ============ -->
+<div class="research-page" id="researchPage">
+  <div class="rwrap" id="rwrap"></div>
+  <div class="rsavebar" id="rsavebar">
+    <span class="status" id="rstatus">All changes saved</span>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="rhomeBottom">← Back</button>
+      <button class="btn primary" id="rsaveBtn">Save research</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SHORTLIST TRAY ============ -->
+<div class="tray" id="tray">
+  <div class="tray-head" id="trayHead" role="button" tabindex="0" aria-label="Toggle shortlist">
+    <span class="t">◈ My Picks <span class="tray-count" id="trayCount">0</span></span>
+    <span id="trayArrow" style="font-size:.8rem;opacity:.7">▲ open</span>
+  </div>
+  <div class="tray-body" id="trayBody"></div>
+</div>
+
+<!-- toast + passphrase modal -->
+<div class="toast" id="toast"></div>
+<div class="modal" id="keyModal">
+  <div class="box">
+    <h3>Unlock editing</h3>
+    <p>Enter the board passphrase to save picks, notes and edits. It stays on this device.</p>
+    <input type="password" id="keyInput" placeholder="Passphrase" autocomplete="current-password">
+    <div class="row-btn">
+      <button class="btn ghost" id="keyCancel">Cancel</button>
+      <button class="btn primary" id="keySave">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
