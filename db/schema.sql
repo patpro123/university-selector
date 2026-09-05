@@ -33,11 +33,60 @@ create table if not exists details (
   ug_courses          jsonb not null default '[]',   -- [{name, url}]
   entry_requirements  text  not null default '',      -- international (India) entry reqs
   english_test        text  not null default '',      -- IELTS/TOEFL etc.
-  tuition_intl        text  not null default '',      -- international UG tuition (approx)
+  tuition_intl        text  not null default '',      -- international UG tuition (approx) — human-readable
+  tuition_min_local   numeric,                        -- structured annual tuition, low end, in tuition_currency
+  tuition_max_local   numeric,                        -- structured annual tuition, high end, in tuition_currency
+  tuition_currency    text,                            -- ISO code, e.g. 'GBP' — powers the cost calculator
+  tuition_includes_living boolean not null default false, -- true = tuition_min/max_local is already
+                                                            -- an all-in "total cost of attendance"
+                                                            -- (tuition + room/board/living) — common for
+                                                            -- US schools; the cost calculator must NOT
+                                                            -- also add the separate living-cost baseline
+                                                            -- on top, or it double-counts
   duration            text  not null default '',      -- e.g. "3 years (UK)"
   source_url          text  not null default '',
   last_refreshed      timestamptz,                     -- null = seeded, not yet verified
   is_edited           boolean not null default false,  -- true once a human edits the card
   updated_at          timestamptz not null default now(),
   primary key (university_slug, area)
+);
+
+-- One row per university (not per area — a university has one city/country).
+-- Seeded from a per-country baseline (public/data/col-baseline.js); editable thereafter.
+create table if not exists living_costs (
+  university_slug     text primary key,
+  annual_min_local    numeric not null default 0,
+  annual_max_local    numeric not null default 0,
+  currency            text not null default 'USD',
+  is_edited           boolean not null default false,
+  updated_at          timestamptz not null default now()
+);
+
+-- Single shared row — the family's available funding, itemized so the cost calculator
+-- can show a gradation (fully funded / small gap / large gap) per university.
+create table if not exists funding (
+  id                  text primary key default 'family',
+  scholarship_grant   numeric not null default 0,  -- INR — scholarship/grant already secured or expected
+  family_savings      numeric not null default 0,  -- INR — family contribution/savings
+  education_loan      numeric not null default 0,  -- INR — education loan planned/available
+  other_funding       numeric not null default 0,  -- INR — any other source
+  updated_at          timestamptz not null default now()
+);
+
+-- `details` already existed before the cost calculator — add the new columns for
+-- deployments that created the table before these existed. No-ops on a fresh install.
+alter table details add column if not exists tuition_min_local numeric;
+alter table details add column if not exists tuition_max_local numeric;
+alter table details add column if not exists tuition_currency text;
+alter table details add column if not exists tuition_includes_living boolean not null default false;
+
+-- One row per university (like living_costs — scholarships are usually university-wide,
+-- not course-specific). Deliberately separate from the cost calculator above: scholarship
+-- amounts are often conditional (must apply, compete, qualify) unlike `funding`, which is
+-- money the family actually has — so they're informational only, never netted into the gap.
+create table if not exists scholarships (
+  university_slug   text primary key,
+  items             jsonb not null default '[]',   -- [{name, amount, eligibility, url}]
+  is_edited         boolean not null default false,
+  updated_at        timestamptz not null default now()
 );

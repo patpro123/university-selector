@@ -25,10 +25,15 @@ async function handlerFor(pathname) {
   if (pathname === '/api/state') return { mod: './api/state.js', query: {} };
   if (pathname === '/api/picks') return { mod: './api/picks.js', query: {} };
   if (pathname === '/api/notes') return { mod: './api/notes.js', query: {} };
+  if (pathname === '/api/funding') return { mod: './api/funding.js', query: {} };
   const m = pathname.match(/^\/api\/details\/([^/]+)\/([^/]+)$/);
   if (m) return { mod: './api/details/[slug]/[area].js', query: { slug: decodeURIComponent(m[1]), area: decodeURIComponent(m[2]) } };
   const r = pathname.match(/^\/api\/research\/([^/]+)$/);
   if (r) return { mod: './api/research/[slug].js', query: { slug: decodeURIComponent(r[1]) } };
+  const lc = pathname.match(/^\/api\/living-costs\/([^/]+)$/);
+  if (lc) return { mod: './api/living-costs/[slug].js', query: { slug: decodeURIComponent(lc[1]) } };
+  const sc = pathname.match(/^\/api\/scholarships\/([^/]+)$/);
+  if (sc) return { mod: './api/scholarships/[slug].js', query: { slug: decodeURIComponent(sc[1]) } };
   return null;
 }
 

@@ -8,8 +8,10 @@
     "dev": "vercel dev",
     "dev:local": "node --env-file=.env dev-server.mjs",
     "seed": "node --env-file=.env db/seed.mjs",
+    "seed:living-costs": "node --env-file=.env db/seed-living-costs.mjs",
+    "seed:scholarships": "node --env-file=.env db/seed-scholarships.mjs",
     "migrate": "node --env-file=.env db/migrate.mjs",
-    "db:init": "npm run migrate && npm run seed"
+    "db:init": "npm run migrate && npm run seed && npm run seed:living-costs && npm run seed:scholarships"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4"

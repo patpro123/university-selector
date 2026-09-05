@@ -1,6 +1,9 @@
 import { AH_THE, AH_QS, PSY_QS, PSY_THE, MED_QS, PILLAR_LABELS, URLS } from './data/rankings.js';
 import { slugify } from './data/slug.js';
 import { SEED as SEED_DETAILS } from './data/seed-details.js';
+import { FX_TO_INR, CURRENCY_BY_COUNTRY, CURRENCY_OPTIONS } from './data/fx-rates.js';
+import { COL_BASELINE_BY_COUNTRY } from './data/col-baseline.js';
+import { SEED_SCHOLARSHIPS } from './data/seed-scholarships.js';
 
 /* ================= CONSTANTS ================= */
 const $ = (s) => document.querySelector(s);
@@ -22,9 +25,13 @@ const state = {
   notes: {},              // slug -> text
   details: {},            // 'slug|area' -> detail object
   research: {},           // slug -> deep research workspace object
+  livingCosts: {},        // slug -> {annual_min_local, annual_max_local, currency, is_edited}
+  scholarships: {},       // slug -> {items: [{name, amount, eligibility, url}], is_edited}
+  funding: { scholarship_grant: 0, family_savings: 0, education_loan: 0, other_funding: 0 }, // shared, in INR
   key: localStorage.getItem(LS_PASS) || null,
   online: false,
 };
+const FUNDING_DEFAULT = { scholarship_grant: 0, family_savings: 0, education_loan: 0, other_funding: 0 };
 
 // UI-only open/edit tracking (not persisted server-side).
 let editingKey = null;          // detKey being edited (inside the action sheet)
@@ -45,6 +52,10 @@ function seedDetails() {
       entry_requirements: r.entry_requirements || '',
       english_test: r.english_test || '',
       tuition_intl: r.tuition_intl || '',
+      tuition_min_local: r.tuition_min_local ?? null,
+      tuition_max_local: r.tuition_max_local ?? null,
+      tuition_currency: r.tuition_currency || null,
+      tuition_includes_living: !!r.tuition_includes_living,
       duration: r.duration || '',
       source_url: r.source_url || '',
       last_refreshed: null,
@@ -63,6 +74,40 @@ function indexData() {
       if (!META[slug]) META[slug] = { name: r[1], country: r[2], flag: r[3] };
     })
   );
+}
+
+// Curated per-country cost-of-living baseline as a base layer of state.livingCosts —
+// same "starter, editable, verify" pattern as seedDetails(). Requires META (indexData()
+// must run first) since living cost is keyed by country, not by a curated name list.
+function seedLivingCosts() {
+  const m = {};
+  for (const [slug, meta] of Object.entries(META)) {
+    const baseline = COL_BASELINE_BY_COUNTRY[meta.country];
+    if (!baseline) continue;
+    m[slug] = {
+      university_slug: slug,
+      annual_min_local: baseline.min,
+      annual_max_local: baseline.max,
+      currency: baseline.currency,
+      is_edited: false,
+    };
+  }
+  return m;
+}
+function defaultCurrencyFor(slug) {
+  const meta = META[slug];
+  return (meta && CURRENCY_BY_COUNTRY[meta.country]) || 'USD';
+}
+
+// Curated starter scholarships as a base layer of state.scholarships — same pattern as
+// seedDetails(). Informational only; researched from official sites, always verify.
+function seedScholarships() {
+  const m = {};
+  for (const r of SEED_SCHOLARSHIPS) {
+    const slug = slugify(r.name);
+    m[slug] = { university_slug: slug, items: r.items || [], is_edited: false };
+  }
+  return m;
 }
 
 /* ================= HELPERS ================= */
@@ -95,6 +140,93 @@ function fmtDate(ts) {
   const d = new Date(ts);
   return isNaN(d) ? null : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
+function currencyOptionsHtml(selected) {
+  return CURRENCY_OPTIONS.map((c) => `<option value="${c}"${c === selected ? ' selected' : ''}>${c}</option>`).join('');
+}
+function fmtLocal(min, max, currency) {
+  if (min == null && max == null) return null;
+  const fmt = (n) => Number(n).toLocaleString();
+  if (min != null && max != null && min !== max) return `${fmt(min)}–${fmt(max)} ${currency}`;
+  return `${fmt(min != null ? min : max)} ${currency}`;
+}
+function fmtINR(n) {
+  if (n == null) return '—';
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+function parseDurationYears(str) {
+  if (!str) return null;
+  const m = String(str).match(/(\d+(\.\d+)?)/);
+  return m ? parseFloat(m[1]) : null;
+}
+function fundingTotalINR() {
+  const f = state.funding || FUNDING_DEFAULT;
+  return (
+    (Number(f.scholarship_grant) || 0) +
+    (Number(f.family_savings) || 0) +
+    (Number(f.education_loan) || 0) +
+    (Number(f.other_funding) || 0)
+  );
+}
+// Typical UG program length when the duration field can't be parsed — US bachelor's
+// degrees are 4 years, most everywhere else in this dataset (UK/EU/Commonwealth) is 3.
+function defaultYearsForCountry(country) {
+  return country === 'United States' ? 4 : 3;
+}
+// Cost estimate for one (university, area): tuition (per course/area) + cost of living
+// (per university), each averaged from its min/max range, annualized, then multiplied by
+// program length for the FULL-COURSE total (not a per-year figure) and netted against
+// funding. Cost of living alone is seeded for every university, but a "total cost"
+// without tuition would be misleading (tuition is usually the dominant cost) — so the
+// program total / funding gap / tier are only computed once real tuition numbers exist;
+// hasTuition tells the caller whether that happened.
+function costSummary(slug, area) {
+  const d = state.details[detKey(slug, area)] || {};
+  const lc = state.livingCosts[slug] || {};
+  const tMin = d.tuition_min_local != null && d.tuition_min_local !== '' ? Number(d.tuition_min_local) : null;
+  const tMax = d.tuition_max_local != null && d.tuition_max_local !== '' ? Number(d.tuition_max_local) : null;
+  const tCur = d.tuition_currency;
+  const tLocal = tMin != null || tMax != null ? (tMin != null && tMax != null ? (tMin + tMax) / 2 : tMin ?? tMax) : null;
+  const tRate = tCur ? FX_TO_INR[tCur] : null;
+  const tuitionINR = tLocal != null && tRate ? tLocal * tRate : null;
+
+  const lMin = lc.annual_min_local != null && lc.annual_min_local !== '' ? Number(lc.annual_min_local) : null;
+  const lMax = lc.annual_max_local != null && lc.annual_max_local !== '' ? Number(lc.annual_max_local) : null;
+  const lCur = lc.currency;
+  const lLocal = lMin != null || lMax != null ? (lMin != null && lMax != null ? (lMin + lMax) / 2 : lMin ?? lMax) : null;
+  const lRate = lCur ? FX_TO_INR[lCur] : null;
+  const livingINR = lLocal != null && lRate ? lLocal * lRate : null;
+
+  const hasTuition = tuitionINR != null;
+  const hasLiving = livingINR != null;
+  if (!hasTuition && !hasLiving) return null;
+
+  // Some universities (mostly US) publish an all-in "total cost of attendance" that
+  // already bundles tuition + room/board — when tuition_includes_living is set, that
+  // figure IS the annual cost; adding the separate living-cost baseline on top would
+  // double-count it.
+  const includesLiving = !!d.tuition_includes_living;
+  const annualINR = includesLiving ? tuitionINR || 0 : (tuitionINR || 0) + (livingINR || 0);
+  const yearsParsed = parseDurationYears(d.duration);
+  const years = yearsParsed || defaultYearsForCountry(META[slug] && META[slug].country);
+  const yearsAssumed = !yearsParsed;
+
+  // Full-program total (annual x years) — NOT a per-year figure. Only meaningful once
+  // tuition is known; living cost alone isn't "the cost of attendance".
+  let programINR = null, funding = null, gap = null, tier = null;
+  if (hasTuition) {
+    programINR = annualINR * years;
+    funding = fundingTotalINR();
+    gap = programINR - funding;
+    tier = gap <= 0 ? 'funded' : gap <= programINR * 0.25 ? 'small' : 'large';
+  }
+
+  return {
+    tuitionINR, livingINR, hasTuition, hasLiving, includesLiving,
+    tMin, tMax, tCur, lMin, lMax, lCur,
+    annualINR, years, yearsAssumed, programINR, funding, gap, tier,
+  };
+}
+const TIER_LABEL = { funded: '✅ Fully funded at this estimate', small: '🟡 Small funding gap', large: '🔴 Large funding gap' };
 function coursesToText(arr) {
   return (arr || []).map((c) => (c.url ? `${c.name} | ${c.url}` : c.name)).join('\n');
 }
@@ -108,6 +240,20 @@ function textToCourses(t) {
       return url ? { name, url } : { name };
     });
 }
+function scholarshipsToText(items) {
+  return (items || []).map((s) => [s.name, s.amount, s.eligibility, s.url].map((v) => v || '').join(' | ')).join('\n');
+}
+function textToScholarships(t) {
+  return t
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [name, amount, eligibility, url] = l.split('|').map((s) => (s || '').trim());
+      return { name: name || '', amount: amount || '', eligibility: eligibility || '', url: url || '' };
+    })
+    .filter((s) => s.name);
+}
 
 /* ================= PERSISTENCE ================= */
 function persistLocal() {
@@ -119,6 +265,9 @@ function persistLocal() {
         notes: state.notes,
         details: state.details,
         research: state.research,
+        livingCosts: state.livingCosts,
+        scholarships: state.scholarships,
+        funding: state.funding,
       })
     );
   } catch { /* storage full / disabled — ignore */ }
@@ -131,8 +280,14 @@ function loadLocal() {
     state.research = d.research || {};
     // Curated seed is the base; locally-saved edits overlay on top.
     state.details = { ...seedDetails(), ...(d.details || {}) };
+    state.livingCosts = { ...seedLivingCosts(), ...(d.livingCosts || {}) };
+    state.scholarships = { ...seedScholarships(), ...(d.scholarships || {}) };
+    state.funding = d.funding || FUNDING_DEFAULT;
   } catch {
     state.details = seedDetails(); // corrupt cache — fall back to curated base
+    state.livingCosts = seedLivingCosts();
+    state.scholarships = seedScholarships();
+    state.funding = FUNDING_DEFAULT;
   }
 }
 
@@ -176,6 +331,11 @@ async function loadFromServer() {
   // in the DB (e.g. a fresh deploy where db/seed.mjs hasn't run).
   state.details = seedDetails();
   data.details.forEach((d) => (state.details[detKey(d.university_slug, d.area)] = d));
+  state.livingCosts = seedLivingCosts();
+  (data.living_costs || []).forEach((c) => (state.livingCosts[c.university_slug] = c));
+  state.scholarships = seedScholarships();
+  (data.scholarships || []).forEach((s) => (state.scholarships[s.university_slug] = s));
+  state.funding = data.funding || FUNDING_DEFAULT;
   persistLocal();
 }
 
@@ -224,23 +384,68 @@ async function saveDetails(slug, area, row) {
     english_test: f('english_test').value.trim(),
     duration: f('duration').value.trim(),
     tuition_intl: f('tuition_intl').value.trim(),
+    tuition_min_local: f('tuition_min_local').value.trim(),
+    tuition_max_local: f('tuition_max_local').value.trim(),
+    tuition_currency: f('tuition_currency').value,
+    tuition_includes_living: f('tuition_includes_living').checked,
     source_url: f('source_url').value.trim(),
     ug_courses: textToCourses(f('courses').value),
   };
+  const livingPayload = {
+    annual_min_local: f('living_min_local').value.trim(),
+    annual_max_local: f('living_max_local').value.trim(),
+    currency: f('living_currency').value,
+  };
+  const scholarshipItems = textToScholarships(f('scholarships').value);
   state.details[detKey(slug, area)] = {
     university_slug: slug,
     area,
     ...payload,
+    tuition_min_local: payload.tuition_min_local === '' ? null : Number(payload.tuition_min_local),
+    tuition_max_local: payload.tuition_max_local === '' ? null : Number(payload.tuition_max_local),
     last_refreshed: new Date().toISOString(),
     is_edited: true,
   };
+  state.livingCosts[slug] = {
+    university_slug: slug,
+    annual_min_local: livingPayload.annual_min_local === '' ? 0 : Number(livingPayload.annual_min_local),
+    annual_max_local: livingPayload.annual_max_local === '' ? 0 : Number(livingPayload.annual_max_local),
+    currency: livingPayload.currency,
+    is_edited: true,
+  };
+  state.scholarships[slug] = { university_slug: slug, items: scholarshipItems, is_edited: true };
   editingKey = null;
   rerender(area);
   persistLocal();
   try {
-    await apiWrite(`/api/details/${encodeURIComponent(slug)}/${area}`, payload);
+    await Promise.all([
+      apiWrite(`/api/details/${encodeURIComponent(slug)}/${area}`, payload),
+      apiWrite(`/api/living-costs/${encodeURIComponent(slug)}`, livingPayload),
+      apiWrite(`/api/scholarships/${encodeURIComponent(slug)}`, { items: scholarshipItems }),
+    ]);
     setOnline(true);
     toast('Details saved');
+  } catch (e) {
+    handleWriteError(e);
+  }
+}
+
+async function saveFunding(payload) {
+  if (!requireKey()) return;
+  state.funding = {
+    scholarship_grant: Number(payload.scholarship_grant) || 0,
+    family_savings: Number(payload.family_savings) || 0,
+    education_loan: Number(payload.education_loan) || 0,
+    other_funding: Number(payload.other_funding) || 0,
+  };
+  closeFundingModal();
+  ['ah', 'psy', 'med'].forEach(render);
+  if (currentSheet) renderSheet(currentSheet.slug, currentSheet.subj);
+  persistLocal();
+  try {
+    await apiWrite('/api/funding', state.funding);
+    setOnline(true);
+    toast('Funding saved');
   } catch (e) {
     handleWriteError(e);
   }
@@ -321,6 +526,12 @@ function rowHtml(r, subj) {
   const chip = cat
     ? `<span class="pickchip ${cat}">${cat[0].toUpperCase()}</span>`
     : `<span class="pickchip add" aria-hidden="true">+</span>`;
+  // Cost gap chip needs a real tuition figure (not just the living-cost baseline) to be
+  // meaningful, and is only worth showing for universities already shortlisted.
+  const cost = cat ? costSummary(slug, subj) : null;
+  const costChip = cost && cost.hasTuition
+    ? `<span class="costchip tier-${cost.tier}" title="Total program cost ${fmtINR(cost.programINR)} vs funds ${fmtINR(cost.funding)} — ${TIER_LABEL[cost.tier]}">💰</span>`
+    : '';
 
   return `<div class="row ${cat ? 'cat-' + cat : ''}" data-slug="${slug}" data-subj="${subj}" data-open role="button" tabindex="0" aria-label="Open options for ${escAttr(name)}">
     <div class="rank">${rank}<small>rank</small></div>
@@ -330,7 +541,7 @@ function rowHtml(r, subj) {
     </div>
     <div class="right">
       ${scoreHtml}
-      <div class="status">${hasNote ? '<span class="notedot" title="Has notes">📝</span>' : ''}${chip}<span class="chev">›</span></div>
+      <div class="status">${hasNote ? '<span class="notedot" title="Has notes">📝</span>' : ''}${costChip}${chip}<span class="chev">›</span></div>
     </div>
   </div>`;
 }
@@ -339,12 +550,16 @@ function rowHtml(r, subj) {
 function drillHtml(slug, area, name) {
   const dk = detKey(slug, area);
   const d = state.details[dk] || {};
+  const lc = state.livingCosts[slug] || {};
+  const sch = state.scholarships[slug] || {};
   const src = d.source_url || URLS[name] || '';
   const editing = editingKey === dk;
   const noteEditing = editingNote === slug;
   const note = state.notes[slug] || '';
 
   if (editing) {
+    const tCur = d.tuition_currency || defaultCurrencyFor(slug);
+    const lCur = lc.currency || defaultCurrencyFor(slug);
     return `
     <div class="drill-grid">
       <div class="field wide"><div class="lab">Minimum entry requirements — international (India)</div>
@@ -353,12 +568,27 @@ function drillHtml(slug, area, name) {
         <input data-f="english_test" value="${escAttr(d.english_test || '')}" placeholder="IELTS 7.0 / TOEFL 100…"></div>
       <div class="field"><div class="lab">UG duration</div>
         <input data-f="duration" value="${escAttr(d.duration || '')}" placeholder="3 years (UK) / 4 years (US)"></div>
-      <div class="field wide"><div class="lab">International UG tuition (approx / year)</div>
+      <div class="field wide"><div class="lab">International UG tuition (approx / year) — notes</div>
         <input data-f="tuition_intl" value="${escAttr(d.tuition_intl || '')}" placeholder="e.g. £28,000–38,000 / year"></div>
+      <div class="field"><div class="lab">Tuition — annual, low end</div>
+        <input data-f="tuition_min_local" type="number" min="0" step="1" value="${escAttr(d.tuition_min_local ?? '')}" placeholder="e.g. 28000"></div>
+      <div class="field"><div class="lab">Tuition — annual, high end</div>
+        <input data-f="tuition_max_local" type="number" min="0" step="1" value="${escAttr(d.tuition_max_local ?? '')}" placeholder="e.g. 38000"></div>
+      <div class="field"><div class="lab">Tuition currency</div>
+        <select data-f="tuition_currency">${currencyOptionsHtml(tCur)}</select></div>
+      <div class="field wide checkfield"><label><input type="checkbox" data-f="tuition_includes_living" ${d.tuition_includes_living ? 'checked' : ''}> This figure is already a <b>total cost of attendance</b> (tuition + room/board/living combined) — common on US sites. Leave unchecked if it's tuition only; we'll add the cost-of-living estimate below on top.</label></div>
+      <div class="field"><div class="lab">Cost of living — annual, low end <span title="Shared across this university's courses">🏙️</span></div>
+        <input data-f="living_min_local" type="number" min="0" step="1" value="${escAttr(lc.annual_min_local ?? '')}" placeholder="e.g. 12000"></div>
+      <div class="field"><div class="lab">Cost of living — annual, high end</div>
+        <input data-f="living_max_local" type="number" min="0" step="1" value="${escAttr(lc.annual_max_local ?? '')}" placeholder="e.g. 16000"></div>
+      <div class="field"><div class="lab">Living cost currency</div>
+        <select data-f="living_currency">${currencyOptionsHtml(lCur)}</select></div>
       <div class="field wide"><div class="lab">Humanities / relevant UG courses — one per line as “Name | https://link”</div>
         <textarea data-f="courses" placeholder="History | https://…&#10;English Literature | https://…">${esc(coursesToText(d.ug_courses))}</textarea></div>
       <div class="field wide"><div class="lab">Source URL (official admissions page)</div>
         <input data-f="source_url" value="${escAttr(src)}" placeholder="https://university.edu/undergraduate/admissions"></div>
+      <div class="field wide"><div class="lab">🎓 Scholarships &amp; aid (international/UG) — one per line as “Name | Amount or coverage | Eligibility | https://link” — shared across this university's courses, informational only (not counted in the gap above)</div>
+        <textarea data-f="scholarships" placeholder="Rhodes Scholarship | Full tuition + stipend | Postgrad only, not UG | https://…&#10;Clarendon Fund | Full tuition + living costs | Merit + need, all internationals | https://…">${esc(scholarshipsToText(sch.items))}</textarea></div>
     </div>
     <div class="drill-actions">
       <button class="btn primary" data-savedetail>Save details</button>
@@ -381,6 +611,43 @@ function drillHtml(slug, area, name) {
           .join('')}</ul>`
       : `<div class="val empty-val">Not added yet.</div>`;
   const refreshed = fmtDate(d.last_refreshed);
+  const cost = costSummary(slug, area);
+  const tuitionLocal = fmtLocal(cost && cost.tMin, cost && cost.tMax, cost && cost.tCur);
+  const livingLocal = cost ? fmtLocal(cost.lMin, cost.lMax, cost.lCur) : fmtLocal(lc.annual_min_local, lc.annual_max_local, lc.currency);
+  const costCard = cost
+    ? `<div class="costgrid">
+        <div><span class="costlab">${cost.includesLiving ? 'Total cost of attendance/yr' : 'Tuition/yr'}</span><span class="costval">${tuitionLocal ? esc(tuitionLocal) : 'not entered'}${cost.hasTuition ? ` (${fmtINR(cost.tuitionINR)})` : ''}</span></div>
+        <div><span class="costlab">Living/yr</span><span class="costval">${
+          cost.includesLiving
+            ? 'included above ↑'
+            : `${livingLocal ? esc(livingLocal) : '—'}${cost.hasLiving ? ` (${fmtINR(cost.livingINR)})` : ''}`
+        }</span></div>
+        ${
+          cost.hasTuition
+            ? `<div><span class="costlab">Program length</span><span class="costval">${cost.years} yr${cost.yearsAssumed ? ' (assumed)' : ''}</span></div>
+        <div><span class="costlab">Total program cost</span><span class="costval">${fmtINR(cost.programINR)}</span></div>
+        <div><span class="costlab">Funds available</span><span class="costval">${fmtINR(cost.funding)}</span></div>
+        <div><span class="costlab">Gap</span><span class="costval">${cost.gap > 0 ? fmtINR(cost.gap) : 'Covered'}</span></div>`
+            : ''
+        }
+      </div>
+      ${
+        cost.hasTuition
+          ? `<div class="tierbadge tier-${cost.tier}">${TIER_LABEL[cost.tier]} — full ${cost.years}-yr program, not per year</div>`
+          : `<div class="sheet-hint">Add tuition numbers above (✎ Edit) to calculate the total program cost and funding gap — cost of living alone isn't the full picture.</div>`
+      }`
+    : `<div class="val empty-val">Add tuition numbers (✎ Edit) to see a cost estimate — cost of living pre-fills from a country baseline.</div>`;
+  const scholarshipsHtml =
+    sch.items && sch.items.length
+      ? `<ul class="scholarships">${sch.items
+          .map(
+            (s) =>
+              `<li><b>${esc(s.name)}</b>${s.amount ? ` — ${esc(s.amount)}` : ''}${
+                s.eligibility ? `<div class="schelig">${esc(s.eligibility)}</div>` : ''
+              }${s.url ? ` <a href="${escAttr(s.url)}" target="_blank" rel="noopener">↗ details</a>` : ''}</li>`
+          )
+          .join('')}</ul>`
+      : `<div class="val empty-val">None added yet — check the university's financial aid / scholarships office page.</div>`;
 
   return `
     <div class="drill-grid">
@@ -388,6 +655,7 @@ function drillHtml(slug, area, name) {
       <div class="field"><div class="lab">English test</div>${val(d.english_test)}</div>
       <div class="field"><div class="lab">UG duration</div>${val(d.duration)}</div>
       <div class="field wide"><div class="lab">International UG tuition (approx)</div>${val(d.tuition_intl)}</div>
+      <div class="field wide"><div class="lab">💰 Cost estimate (₹) <button class="btn small ghost" data-openfunding type="button">Edit available funds</button></div>${costCard}</div>
       <div class="field wide"><div class="lab">Humanities / relevant UG courses</div>${courses}</div>
     </div>
     <div class="drill-meta">
@@ -401,6 +669,10 @@ function drillHtml(slug, area, name) {
     <div class="drill-actions">
       ${src ? `<button class="btn small" data-refresh data-url="${escAttr(src)}">↻ Refresh from site</button>` : ''}
       <button class="btn small" data-edit>✎ Edit details</button>
+    </div>
+    <div class="scholarshipbox">
+      <div class="lab">🎓 Scholarships &amp; aid — not counted in the cost gap above</div>
+      ${scholarshipsHtml}
     </div>
     <div class="notebox">
       <div class="lab">Notes on ${esc(name)}</div>
@@ -652,6 +924,17 @@ function closeKeyModal() {
   $('#keyModal').classList.remove('show');
   $('#keyInput').value = '';
 }
+function openFundingModal() {
+  const f = state.funding || FUNDING_DEFAULT;
+  $('#fundScholarship').value = f.scholarship_grant || '';
+  $('#fundSavings').value = f.family_savings || '';
+  $('#fundLoan').value = f.education_loan || '';
+  $('#fundOther').value = f.other_funding || '';
+  $('#fundingModal').classList.add('show');
+}
+function closeFundingModal() {
+  $('#fundingModal').classList.remove('show');
+}
 function setOnline(v) {
   state.online = v;
   const s = $('#syncStatus');
@@ -793,6 +1076,11 @@ function bindEvents() {
       saveNote(sn.dataset.slug, ta.value, currentSheet.subj);
       return;
     }
+    if (e.target.closest('[data-openfunding]')) {
+      if (!requireKey()) return;
+      openFundingModal();
+      return;
+    }
     const rf = e.target.closest('[data-refresh]');
     if (rf) {
       window.open(rf.dataset.url, '_blank', 'noopener');
@@ -866,6 +1154,24 @@ function bindEvents() {
   });
   $('#keyModal').addEventListener('click', (e) => {
     if (e.target.id === 'keyModal') closeKeyModal();
+  });
+
+  // Funding modal
+  $('#fundingBtn').addEventListener('click', () => {
+    if (!requireKey()) return;
+    openFundingModal();
+  });
+  $('#fundSave').addEventListener('click', () => {
+    saveFunding({
+      scholarship_grant: $('#fundScholarship').value.trim(),
+      family_savings: $('#fundSavings').value.trim(),
+      education_loan: $('#fundLoan').value.trim(),
+      other_funding: $('#fundOther').value.trim(),
+    });
+  });
+  $('#fundCancel').addEventListener('click', closeFundingModal);
+  $('#fundingModal').addEventListener('click', (e) => {
+    if (e.target.id === 'fundingModal') closeFundingModal();
   });
 
   // Research page: fixed save/back bar + hash routing

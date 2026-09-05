@@ -17,16 +17,22 @@ for (const r of rows) {
   const slug = slugify(r.name);
   await sql`
     insert into details (university_slug, area, ug_courses, entry_requirements,
-                         english_test, tuition_intl, duration, source_url,
+                         english_test, tuition_intl, tuition_min_local, tuition_max_local,
+                         tuition_currency, tuition_includes_living, duration, source_url,
                          last_refreshed, is_edited)
     values (${slug}, ${r.area}, ${JSON.stringify(r.ug_courses || [])},
             ${r.entry_requirements || ''}, ${r.english_test || ''}, ${r.tuition_intl || ''},
-            ${r.duration || ''}, ${r.source_url || ''}, null, false)
+            ${r.tuition_min_local ?? null}, ${r.tuition_max_local ?? null}, ${r.tuition_currency || null},
+            ${!!r.tuition_includes_living}, ${r.duration || ''}, ${r.source_url || ''}, null, false)
     on conflict (university_slug, area) do update set
       ug_courses = excluded.ug_courses,
       entry_requirements = excluded.entry_requirements,
       english_test = excluded.english_test,
       tuition_intl = excluded.tuition_intl,
+      tuition_min_local = excluded.tuition_min_local,
+      tuition_max_local = excluded.tuition_max_local,
+      tuition_currency = excluded.tuition_currency,
+      tuition_includes_living = excluded.tuition_includes_living,
       duration = excluded.duration,
       source_url = excluded.source_url,
       updated_at = now()
