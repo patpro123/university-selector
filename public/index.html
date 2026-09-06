@@ -334,6 +334,7 @@ footer a{color:var(--ink-soft)}
     <button class="tab" data-tab="psy" role="tab">Psychology</button>
     <button class="tab" data-tab="med" role="tab">Journalism / Media</button>
     <button class="tab" data-tab="regions" role="tab">Regions</button>
+    <button class="tab" data-tab="funding" role="tab">Funding &amp; Scholarships</button>
     <button class="tab" data-tab="notes" role="tab">Bachelors Notes</button>
   </nav>
 
@@ -398,6 +399,23 @@ footer a{color:var(--ink-soft)}
   <section class="panel" id="panel-regions">
     <div class="callout">Cross-subject breakdown of your <b>Dream / Reachable / Backup</b> picks by region, with the average full-program cost estimate where tuition has been entered. Use the Region filter on each subject tab to narrow that tab's list to one region.</div>
     <div class="grid2" id="regionsBody"></div>
+  </section>
+
+  <!-- ============ FUNDING & SCHOLARSHIPS ============ -->
+  <section class="panel" id="panel-funding">
+    <div class="callout">Compare universities <b>across every region</b> by estimated funding gap or by scholarships on offer — wherever tuition or scholarship data has been entered.</div>
+    <div class="controls">
+      <div class="seg" id="fundViewSeg">
+        <button class="on" data-fundview="gap">By funding gap</button>
+        <button data-fundview="scholarships">By scholarships</button>
+      </div>
+      <div class="seg" id="fundPickSeg">
+        <button class="on" data-fundpick="all">All universities</button>
+        <button data-fundpick="picks">My picks only</button>
+      </div>
+      <select class="region" id="fundRegionFilter" aria-label="Filter by region"><option value="">All regions</option></select>
+    </div>
+    <div class="grid2" id="fundingBody"></div>
   </section>
 
   <!-- ============ NOTES ============ -->

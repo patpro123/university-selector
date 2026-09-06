@@ -40,6 +40,9 @@ let editingKey = null;          // detKey being edited (inside the action sheet)
 let editingNote = null;         // slug whose note is being edited
 let currentResearchSlug = null; // slug of the open research page, if any
 let currentSheet = null;        // {slug, subj} of the open action sheet, if any
+let fundView = 'gap';           // Funding tab sub-view: 'gap' | 'scholarships'
+let fundOnlyPicks = false;      // Funding tab: restrict to shortlisted universities
+let fundRegionFilter = '';      // Funding tab: region filter
 
 // Curated starter cards as a base layer of state.details, so drill-downs show even with
 // no backend/offline. Local edits and server data overlay on top of these.
@@ -864,6 +867,87 @@ function renderRegions() {
   body.innerHTML = rows || '<div class="empty">No universities loaded yet.</div>';
 }
 
+/* ================= FUNDING & SCHOLARSHIPS (comparative view) ================= */
+function fillFundingRegions() {
+  const sel = $('#fundRegionFilter');
+  if (!sel) return;
+  const prev = sel.value;
+  const present = new Set(Object.values(META).map((m) => m.region));
+  const options = REGION_ORDER.filter((r) => present.has(r));
+  sel.innerHTML = '<option value="">All regions</option>' + options.map((r) => `<option value="${r}">${REGION_LABELS[r]}</option>`).join('');
+  if (options.includes(prev)) sel.value = prev;
+}
+const SUBJ_SHORT = { ah: 'A&H', psy: 'Psychology', med: 'Media' };
+function fundingGapHtml() {
+  const rows = [];
+  Object.entries(state.details).forEach(([key, d]) => {
+    const [slug, area] = key.split('|');
+    const meta = META[slug];
+    if (!meta) return;
+    if (fundRegionFilter && meta.region !== fundRegionFilter) return;
+    const cat = state.picks[pickKey(slug, area)];
+    if (fundOnlyPicks && !cat) return;
+    const cost = costSummary(slug, area);
+    if (!cost || !cost.hasTuition) return;
+    rows.push({ slug, area, meta, cat, cost });
+  });
+  if (!rows.length) {
+    return '<div class="empty">No tuition data entered yet for any university in this filter — open a university\'s Details and fill in tuition to see it here.</div>';
+  }
+  const tierRank = { funded: 0, small: 1, large: 2 };
+  rows.sort((a, b) => tierRank[a.cost.tier] - tierRank[b.cost.tier] || a.cost.gap - b.cost.gap);
+  return rows
+    .map(({ meta, area, cat, cost }) => `<div class="notecard">
+      <h3>${meta.flag} ${esc(meta.name)} <span style="font-weight:400;font-size:.72rem;color:var(--ink-soft)">· ${SUBJ_SHORT[area]}</span></h3>
+      <p style="margin-bottom:8px">${esc(REGION_LABELS[meta.region] || meta.region)} · ${esc(meta.country)}${cat ? ` · <span class="pickchip ${cat}" style="vertical-align:middle;width:22px;height:22px;font-size:.7rem">${cat[0].toUpperCase()}</span>` : ''}</p>
+      <div class="costgrid">
+        <div><span class="costlab">Tuition/yr</span><span class="costval">${fmtINR(cost.tuitionINR)}</span></div>
+        <div><span class="costlab">Living/yr</span><span class="costval">${cost.includesLiving ? 'included above ↑' : fmtINR(cost.livingINR)}</span></div>
+        <div><span class="costlab">Program length</span><span class="costval">${cost.years} yr${cost.yearsAssumed ? ' (assumed)' : ''}</span></div>
+        <div><span class="costlab">Total program cost</span><span class="costval">${fmtINR(cost.programINR)}</span></div>
+        <div><span class="costlab">Funds available</span><span class="costval">${fmtINR(cost.funding)}</span></div>
+        <div><span class="costlab">Gap</span><span class="costval">${cost.gap > 0 ? fmtINR(cost.gap) : 'Covered'}</span></div>
+      </div>
+      <div class="tierbadge tier-${cost.tier}" style="margin-top:10px">${TIER_LABEL[cost.tier]}</div>
+    </div>`)
+    .join('');
+}
+function fundingScholarshipsHtml() {
+  const rows = [];
+  Object.entries(state.scholarships).forEach(([slug, s]) => {
+    const meta = META[slug];
+    if (!meta || !s.items || !s.items.length) return;
+    if (fundRegionFilter && meta.region !== fundRegionFilter) return;
+    if (fundOnlyPicks && !isPicked(slug)) return;
+    rows.push({ slug, meta, items: s.items });
+  });
+  if (!rows.length) {
+    return '<div class="empty">No scholarships entered yet for any university in this filter.</div>';
+  }
+  rows.sort((a, b) => a.meta.name.localeCompare(b.meta.name));
+  return rows
+    .map(
+      ({ meta, items }) => `<div class="notecard">
+      <h3>${meta.flag} ${esc(meta.name)}</h3>
+      <p style="margin-bottom:8px">${esc(REGION_LABELS[meta.region] || meta.region)} · ${esc(meta.country)}</p>
+      <ul class="scholarships">${items
+        .map(
+          (it) =>
+            `<li><b>${esc(it.name)}</b>${it.amount ? ` — ${esc(it.amount)}` : ''}${
+              it.eligibility ? `<div class="schelig">${esc(it.eligibility)}</div>` : ''
+            }${it.url ? ` <a href="${escAttr(it.url)}" target="_blank" rel="noopener">↗ details</a>` : ''}</li>`
+        )
+        .join('')}</ul>
+    </div>`
+    )
+    .join('');
+}
+function renderFundingView() {
+  const body = $('#fundingBody');
+  if (!body) return;
+  body.innerHTML = fundView === 'gap' ? fundingGapHtml() : fundingScholarshipsHtml();
+}
+
 /* ================= RESEARCH PAGE ================= */
 function setResearchStatus(kind) {
   const el = $('#rstatus');
@@ -1107,9 +1191,11 @@ function bindEvents() {
       t.classList.add('active');
       $$('.panel').forEach((p) => p.classList.remove('active'));
       $('#panel-' + t.dataset.tab).classList.add('active');
-      // Hide the All/Picks toggle on the Notes and Regions tabs.
-      $('#viewRow').style.display = t.dataset.tab === 'notes' || t.dataset.tab === 'regions' ? 'none' : 'flex';
+      // Hide the All/Picks toggle on tabs that have their own view controls.
+      const noViewRow = t.dataset.tab === 'notes' || t.dataset.tab === 'regions' || t.dataset.tab === 'funding';
+      $('#viewRow').style.display = noViewRow ? 'none' : 'flex';
       if (t.dataset.tab === 'regions') renderRegions();
+      if (t.dataset.tab === 'funding') renderFundingView();
     })
   );
 
@@ -1122,6 +1208,28 @@ function bindEvents() {
     state.view = b.dataset.view;
     updateViewHint();
     ['ah', 'psy', 'med'].forEach(render);
+  });
+
+  // Funding & Scholarships tab controls
+  $('#fundViewSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    $('#fundViewSeg').querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    fundView = b.dataset.fundview;
+    renderFundingView();
+  });
+  $('#fundPickSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    $('#fundPickSeg').querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    fundOnlyPicks = b.dataset.fundpick === 'picks';
+    renderFundingView();
+  });
+  $('#fundRegionFilter').addEventListener('change', (e) => {
+    fundRegionFilter = e.target.value;
+    renderFundingView();
   });
 
   // Source toggles (THE/QS)
@@ -1406,6 +1514,8 @@ function buildAll() {
   });
   renderTray();
   renderRegions();
+  fillFundingRegions();
+  renderFundingView();
   updateViewHint();
 }
 
