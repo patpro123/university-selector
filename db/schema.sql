@@ -90,3 +90,19 @@ create table if not exists scholarships (
   is_edited         boolean not null default false,
   updated_at        timestamptz not null default now()
 );
+
+-- Universities added by hand — ones that don't appear in any curated THE/QS top-30 list
+-- (e.g. UK universities outside the global subject top-30 but relevant for UCAS choices).
+-- Once added here, the slug plugs into the same details/notes/picks/research tables as
+-- any ranked university.
+create table if not exists custom_universities (
+  university_slug text primary key,
+  name            text not null,
+  country         text not null,
+  region          text not null,
+  flag            text not null default '',
+  website         text not null default '',
+  subjects        jsonb not null default '[]',   -- subset of ['ah','psy','med']
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);

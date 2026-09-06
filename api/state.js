@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   try {
-    const [picks, notes, details, research, livingCosts, fundingRows, scholarships] = await Promise.all([
+    const [picks, notes, details, research, livingCosts, fundingRows, scholarships, customUniversities] = await Promise.all([
       sql`select university_slug, subject, category from picks`,
       sql`select university_slug, note_text from notes where note_text <> ''`,
       sql`select university_slug, area, ug_courses, entry_requirements, english_test,
@@ -22,6 +22,7 @@ export default async function handler(req, res) {
       sql`select scholarship_grant, family_savings, education_loan, other_funding
           from funding where id = 'family'`,
       sql`select university_slug, items, is_edited from scholarships`,
+      sql`select university_slug, name, country, region, flag, website, subjects from custom_universities`,
     ]);
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({
@@ -29,6 +30,7 @@ export default async function handler(req, res) {
       living_costs: livingCosts,
       funding: fundingRows[0] || null,
       scholarships,
+      custom_universities: customUniversities,
     });
   } catch (err) {
     console.error('GET /api/state failed:', err);

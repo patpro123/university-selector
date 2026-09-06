@@ -4,6 +4,7 @@ import { SEED as SEED_DETAILS } from './data/seed-details.js';
 import { FX_TO_INR, CURRENCY_BY_COUNTRY, CURRENCY_OPTIONS } from './data/fx-rates.js';
 import { COL_BASELINE_BY_COUNTRY } from './data/col-baseline.js';
 import { SEED_SCHOLARSHIPS } from './data/seed-scholarships.js';
+import { REGION_ORDER, REGION_LABELS, regionFor } from './data/regions.js';
 
 /* ================= CONSTANTS ================= */
 const $ = (s) => document.querySelector(s);
@@ -17,9 +18,9 @@ const detKey = (slug, area) => slug + '|' + area;
 
 /* ================= STATE ================= */
 const state = {
-  ah: { src: 'the', q: '', country: '' },
-  psy: { src: 'qs', q: '', country: '' },
-  med: { src: 'qs', q: '', country: '', ug: 'all' },
+  ah: { src: 'the', q: '', country: '', region: '' },
+  psy: { src: 'qs', q: '', country: '', region: '' },
+  med: { src: 'qs', q: '', country: '', region: '', ug: 'all' },
   view: 'all',            // 'all' | 'picks'
   picks: {},              // 'slug|subject' -> 'dream'|'reach'|'backup'
   notes: {},              // slug -> text
@@ -27,6 +28,7 @@ const state = {
   research: {},           // slug -> deep research workspace object
   livingCosts: {},        // slug -> {annual_min_local, annual_max_local, currency, is_edited}
   scholarships: {},       // slug -> {items: [{name, amount, eligibility, url}], is_edited}
+  customUnis: {},         // slug -> {university_slug, name, country, region, flag, website, subjects}
   funding: { scholarship_grant: 0, family_savings: 0, education_loan: 0, other_funding: 0 }, // shared, in INR
   key: localStorage.getItem(LS_PASS) || null,
   online: false,
@@ -65,15 +67,26 @@ function seedDetails() {
   return m;
 }
 
-// slug -> {name, country, flag} built from all datasets (for the tray).
+// slug -> {name, country, flag, region} built from all datasets (for the tray) plus
+// any custom (hand-added) universities.
 const META = {};
 function indexData() {
   [AH_THE, AH_QS, PSY_QS, PSY_THE, MED_QS].forEach((ds) =>
     ds.forEach((r) => {
       const slug = slugify(r[1]);
-      if (!META[slug]) META[slug] = { name: r[1], country: r[2], flag: r[3] };
+      if (!META[slug]) META[slug] = { name: r[1], country: r[2], flag: r[3], region: regionFor(r[2]) };
     })
   );
+  Object.values(state.customUnis).forEach((u) => {
+    META[u.university_slug] = { name: u.name, country: u.country, flag: u.flag || '🏫', region: u.region };
+  });
+}
+// Custom-uni rows shaped like a ranked row ([rank, name, country, flag, score]) so
+// rowHtml/renderSheet/findRow work unmodified — rank shows as a star, score stays null.
+function customRowsFor(subj) {
+  return Object.values(state.customUnis)
+    .filter((u) => (u.subjects || []).includes(subj))
+    .map((u) => ['★', u.name, u.country, u.flag || '🏫', null]);
 }
 
 // Curated per-country cost-of-living baseline as a base layer of state.livingCosts —
@@ -126,9 +139,10 @@ function pickedSubjects(slug) {
     .map((s) => ({ subject: s, category: state.picks[pickKey(slug, s)] }));
 }
 function datasetFor(subj) {
-  if (subj === 'ah') return state.ah.src === 'the' ? AH_THE : AH_QS;
-  if (subj === 'psy') return state.psy.src === 'qs' ? PSY_QS : PSY_THE;
-  return MED_QS;
+  const base = subj === 'ah' ? (state.ah.src === 'the' ? AH_THE : AH_QS)
+    : subj === 'psy' ? (state.psy.src === 'qs' ? PSY_QS : PSY_THE)
+    : MED_QS;
+  return [...base, ...customRowsFor(subj)];
 }
 function ugBadge(ug) {
   if (ug === 1) return '<span class="badge ok">UG journalism degree</span>';
@@ -267,6 +281,7 @@ function persistLocal() {
         research: state.research,
         livingCosts: state.livingCosts,
         scholarships: state.scholarships,
+        customUnis: state.customUnis,
         funding: state.funding,
       })
     );
@@ -278,6 +293,7 @@ function loadLocal() {
     state.picks = d.picks || {};
     state.notes = d.notes || {};
     state.research = d.research || {};
+    state.customUnis = d.customUnis || {};
     // Curated seed is the base; locally-saved edits overlay on top.
     state.details = { ...seedDetails(), ...(d.details || {}) };
     state.livingCosts = { ...seedLivingCosts(), ...(d.livingCosts || {}) };
@@ -292,18 +308,21 @@ function loadLocal() {
 }
 
 /* ================= API ================= */
-async function apiWrite(path, body) {
+async function apiSend(method, path, body) {
   const res = await fetch(path, {
-    method: 'PUT',
+    method,
     headers: { 'Content-Type': 'application/json', 'x-board-key': state.key || '' },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const err = new Error('write failed');
+    const err = new Error(method + ' failed');
     err.status = res.status;
     throw err;
   }
   return res.json().catch(() => ({}));
+}
+function apiWrite(path, body) {
+  return apiSend('PUT', path, body);
 }
 function handleWriteError(e) {
   if (e && e.status === 401) {
@@ -335,6 +354,8 @@ async function loadFromServer() {
   (data.living_costs || []).forEach((c) => (state.livingCosts[c.university_slug] = c));
   state.scholarships = seedScholarships();
   (data.scholarships || []).forEach((s) => (state.scholarships[s.university_slug] = s));
+  state.customUnis = {};
+  (data.custom_universities || []).forEach((u) => (state.customUnis[u.university_slug] = u));
   state.funding = data.funding || FUNDING_DEFAULT;
   persistLocal();
 }
@@ -477,13 +498,75 @@ async function saveResearch(slug) {
   }
 }
 
+// Add (no existingSlug) or edit (existingSlug set) a hand-added university.
+async function saveCustomUniversity(payload, existingSlug) {
+  if (!requireKey()) return;
+  const region = regionFor(payload.country);
+  const isEdit = !!existingSlug;
+  const slug = existingSlug || slugify(payload.name);
+  const record = { university_slug: slug, ...payload, region };
+  state.customUnis[slug] = record;
+  closeUniModal();
+  buildAll();
+  if (currentSheet && currentSheet.slug === slug) renderSheet(currentSheet.slug, currentSheet.subj);
+  persistLocal();
+  try {
+    const saved = isEdit
+      ? await apiSend('PUT', `/api/custom-universities/${encodeURIComponent(slug)}`, payload)
+      : await apiSend('POST', '/api/custom-universities', payload);
+    if (saved && saved.university) state.customUnis[slug] = saved.university;
+    setOnline(true);
+    toast(isEdit ? 'University updated' : 'University added');
+    buildAll();
+    if (currentSheet && currentSheet.slug === slug) renderSheet(currentSheet.slug, currentSheet.subj);
+    persistLocal();
+  } catch (e) {
+    if (e && e.status === 409) {
+      delete state.customUnis[slug];
+      buildAll();
+      persistLocal();
+      toast('A university with that name already exists', true);
+      return;
+    }
+    handleWriteError(e);
+  }
+}
+
+async function deleteCustomUniversity(slug) {
+  if (!requireKey()) return;
+  const meta = META[slug] || { name: slug };
+  if (!confirm(`Delete "${meta.name}"? This removes all its saved picks, notes and details.`)) return;
+  delete state.customUnis[slug];
+  ['ah', 'psy', 'med'].forEach((s) => delete state.picks[pickKey(slug, s)]);
+  delete state.notes[slug];
+  delete state.research[slug];
+  delete state.livingCosts[slug];
+  delete state.scholarships[slug];
+  ['ah', 'psy', 'med'].forEach((s) => delete state.details[detKey(slug, s)]);
+  closeSheet();
+  buildAll();
+  persistLocal();
+  try {
+    await apiSend('DELETE', `/api/custom-universities/${encodeURIComponent(slug)}`, {});
+    setOnline(true);
+    toast('University deleted');
+  } catch (e) {
+    handleWriteError(e);
+  }
+}
+
 /* ================= RENDER: ROWS ================= */
 function render(subj) {
   const st = state[subj];
   const data = datasetFor(subj);
   const list = $(`#list-${subj}`);
   const q = st.q.toLowerCase();
-  let rows = data.filter((r) => (!q || r[1].toLowerCase().includes(q)) && (!st.country || r[2] === st.country));
+  let rows = data.filter(
+    (r) =>
+      (!q || r[1].toLowerCase().includes(q)) &&
+      (!st.country || r[2] === st.country) &&
+      (!st.region || regionFor(r[2]) === st.region)
+  );
   if (subj === 'med' && st.ug === 'yes') rows = rows.filter((r) => r[5] === 1);
   if (state.view === 'picks') rows = rows.filter((r) => state.picks[pickKey(slugify(r[1]), subj)]);
 
@@ -743,6 +826,44 @@ function renderConsensus() {
   $('#consensus').innerHTML = both.map((n) => `<span class="chip">${esc(n)}</span>`).join('');
 }
 
+/* ================= REGIONS (cross-subject analysis) ================= */
+function renderRegions() {
+  const body = $('#regionsBody');
+  if (!body) return;
+
+  // Which regions actually have universities in the current lists (built-in + custom).
+  const present = new Set();
+  ['ah', 'psy', 'med'].forEach((s) => datasetFor(s).forEach((r) => present.add(regionFor(r[2]))));
+
+  const stats = {};
+  REGION_ORDER.forEach((r) => (stats[r] = { dream: 0, reach: 0, backup: 0, costs: [] }));
+
+  Object.entries(state.picks).forEach(([k, cat]) => {
+    const [slug, subject] = k.split('|');
+    const meta = META[slug];
+    if (!meta) return;
+    const region = meta.region || 'Other';
+    if (!stats[region]) stats[region] = { dream: 0, reach: 0, backup: 0, costs: [] };
+    stats[region][cat]++;
+    const cost = costSummary(slug, subject);
+    if (cost && cost.hasTuition) stats[region].costs.push(cost.programINR);
+  });
+
+  const rows = REGION_ORDER.filter((r) => present.has(r) || stats[r].dream + stats[r].reach + stats[r].backup > 0)
+    .map((r) => {
+      const s = stats[r];
+      const total = s.dream + s.reach + s.backup;
+      const avgCost = s.costs.length ? s.costs.reduce((a, b) => a + b, 0) / s.costs.length : null;
+      return `<div class="notecard">
+        <h3>${esc(REGION_LABELS[r])}</h3>
+        <p>${total ? `<b>${total}</b> shortlisted here — ${s.dream} Dream · ${s.reach} Reachable · ${s.backup} Backup` : 'None shortlisted here yet.'}</p>
+        ${avgCost != null ? `<p>Avg. full-program cost (where tuition is entered): <b>${fmtINR(avgCost)}</b></p>` : ''}
+      </div>`;
+    })
+    .join('');
+  body.innerHTML = rows || '<div class="empty">No universities loaded yet.</div>';
+}
+
 /* ================= RESEARCH PAGE ================= */
 function setResearchStatus(kind) {
   const el = $('#rstatus');
@@ -850,7 +971,8 @@ function renderSheet(slug, subj) {
   const rank = r ? r[0] : '';
   const score = r ? r[4] : null;
   const cat = state.picks[pickKey(slug, subj)] || '';
-  const url = URLS[name] || '';
+  const custom = state.customUnis[slug];
+  const url = URLS[name] || (custom && custom.website) || '';
   const subjLabel = { ah: 'Arts & Humanities', psy: 'Psychology', med: 'Journalism / Media' }[subj];
   const hasPillars = subj === 'ah' && state.ah.src === 'the' && Array.isArray(r && r[5]);
   const pillars = hasPillars
@@ -878,6 +1000,10 @@ function renderSheet(slug, subj) {
       </div>
     </div>
     ${ugNote ? `<div class="badges" style="margin:10px 0 0">${ugNote}</div>` : ''}
+    ${custom ? `<div class="sheet-section" style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn small" data-edituni data-slug="${escAttr(slug)}">✎ Edit university</button>
+        <button class="btn small ghost" data-deleteuni data-slug="${escAttr(slug)}">🗑 Delete university</button>
+      </div>` : ''}
     <div class="sheet-section">
       <div class="sheet-lab">Shortlist as</div>
       <div class="pick-select">
@@ -935,6 +1061,26 @@ function openFundingModal() {
 function closeFundingModal() {
   $('#fundingModal').classList.remove('show');
 }
+let editingUniSlug = null; // set when the uni modal is editing an existing custom university
+function openUniModal(defaultSubj, existingSlug) {
+  editingUniSlug = existingSlug || null;
+  const u = existingSlug ? state.customUnis[existingSlug] : null;
+  $('#uniModalTitle').textContent = u ? 'Edit university' : 'Add a university';
+  $('#uniName').value = u ? u.name : '';
+  $('#uniCountry').value = u ? u.country : '';
+  $('#uniWebsite').value = u ? u.website || '' : '';
+  $('#uniFlag').value = u ? u.flag || '' : '';
+  const checked = new Set(u ? u.subjects || [] : [defaultSubj]);
+  $('#uniSubjects').querySelectorAll('input[type=checkbox]').forEach((cb) => {
+    cb.checked = checked.has(cb.value);
+  });
+  $('#uniModal').classList.add('show');
+  setTimeout(() => $('#uniName').focus(), 50);
+}
+function closeUniModal() {
+  editingUniSlug = null;
+  $('#uniModal').classList.remove('show');
+}
 function setOnline(v) {
   state.online = v;
   const s = $('#syncStatus');
@@ -961,8 +1107,9 @@ function bindEvents() {
       t.classList.add('active');
       $$('.panel').forEach((p) => p.classList.remove('active'));
       $('#panel-' + t.dataset.tab).classList.add('active');
-      // Hide the All/Picks toggle on the Notes tab.
-      $('#viewRow').style.display = t.dataset.tab === 'notes' ? 'none' : 'flex';
+      // Hide the All/Picks toggle on the Notes and Regions tabs.
+      $('#viewRow').style.display = t.dataset.tab === 'notes' || t.dataset.tab === 'regions' ? 'none' : 'flex';
+      if (t.dataset.tab === 'regions') renderRegions();
     })
   );
 
@@ -1009,6 +1156,12 @@ function bindEvents() {
   $$('select.country').forEach((sel) =>
     sel.addEventListener('change', () => {
       state[sel.dataset.for].country = sel.value;
+      render(sel.dataset.for);
+    })
+  );
+  $$('select.region').forEach((sel) =>
+    sel.addEventListener('change', () => {
+      state[sel.dataset.for].region = sel.value;
       render(sel.dataset.for);
     })
   );
@@ -1079,6 +1232,17 @@ function bindEvents() {
     if (e.target.closest('[data-openfunding]')) {
       if (!requireKey()) return;
       openFundingModal();
+      return;
+    }
+    const eu = e.target.closest('[data-edituni]');
+    if (eu) {
+      if (!requireKey()) return;
+      openUniModal(currentSheet && currentSheet.subj, eu.dataset.slug);
+      return;
+    }
+    const du = e.target.closest('[data-deleteuni]');
+    if (du) {
+      deleteCustomUniversity(du.dataset.slug);
       return;
     }
     const rf = e.target.closest('[data-refresh]');
@@ -1174,6 +1338,35 @@ function bindEvents() {
     if (e.target.id === 'fundingModal') closeFundingModal();
   });
 
+  // Add/edit university modal
+  $$('[data-adduni]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!requireKey()) return;
+      openUniModal(b.dataset.adduni, null);
+    })
+  );
+  $('#uniSave').addEventListener('click', () => {
+    const name = $('#uniName').value.trim();
+    const country = $('#uniCountry').value.trim();
+    if (!name || !country) {
+      toast('Name and country are required', true);
+      return;
+    }
+    const subjects = [...$('#uniSubjects').querySelectorAll('input[type=checkbox]:checked')].map((cb) => cb.value);
+    if (!subjects.length) {
+      toast('Pick at least one subject to show it under', true);
+      return;
+    }
+    saveCustomUniversity(
+      { name, country, website: $('#uniWebsite').value.trim(), flag: $('#uniFlag').value.trim(), subjects },
+      editingUniSlug
+    );
+  });
+  $('#uniCancel').addEventListener('click', closeUniModal);
+  $('#uniModal').addEventListener('click', (e) => {
+    if (e.target.id === 'uniModal') closeUniModal();
+  });
+
   // Research page: fixed save/back bar + hash routing
   $('#rsaveBtn').addEventListener('click', () => {
     if (currentResearchSlug) saveResearch(currentResearchSlug);
@@ -1185,9 +1378,19 @@ function bindEvents() {
 /* ================= SETUP ================= */
 function fillCountries(subj) {
   const sel = $(`select.country[data-for="${subj}"]`);
-  const source = subj === 'ah' ? [...AH_THE, ...AH_QS] : subj === 'psy' ? [...PSY_QS, ...PSY_THE] : MED_QS;
+  const prev = sel.value;
+  const source = [...datasetFor(subj)];
   const all = [...new Set(source.map((r) => r[2]))].sort();
   sel.innerHTML = '<option value="">All countries</option>' + all.map((c) => `<option>${c}</option>`).join('');
+  if (all.includes(prev)) sel.value = prev;
+}
+function fillRegions(subj) {
+  const sel = $(`select.region[data-for="${subj}"]`);
+  const prev = sel.value;
+  const present = new Set(datasetFor(subj).map((r) => regionFor(r[2])));
+  const options = REGION_ORDER.filter((r) => present.has(r));
+  sel.innerHTML = '<option value="">All regions</option>' + options.map((r) => `<option value="${r}">${REGION_LABELS[r]}</option>`).join('');
+  if (options.includes(prev)) sel.value = prev;
 }
 function updateViewHint() {
   const n = Object.keys(state.picks).length;
@@ -1195,11 +1398,14 @@ function updateViewHint() {
     state.view === 'picks' ? `showing your ${n} pick${n === 1 ? '' : 's'}` : `${n} marked so far`;
 }
 function buildAll() {
+  indexData(); // rebuild META (incl. custom universities) before rendering
   ['ah', 'psy', 'med'].forEach((s) => {
     fillCountries(s);
+    fillRegions(s);
     render(s);
   });
   renderTray();
+  renderRegions();
   updateViewHint();
 }
 

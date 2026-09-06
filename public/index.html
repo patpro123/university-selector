@@ -64,7 +64,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 14px}
 input.search{flex:1;min-width:170px;font:inherit;font-size:.88rem;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
 input.search:focus{outline:none;border-color:var(--ink)}
-select.country{font:inherit;font-size:.85rem;font-weight:500;padding:9px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;max-width:180px}
+select.country,select.region{font:inherit;font-size:.85rem;font-weight:500;padding:9px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;max-width:180px}
 .meta-line{font-size:.78rem;color:var(--ink-soft);margin:0 0 10px}
 .meta-line b{color:var(--ink)}
 
@@ -333,6 +333,7 @@ footer a{color:var(--ink-soft)}
     <button class="tab active" data-tab="ah" role="tab">Arts &amp; Humanities</button>
     <button class="tab" data-tab="psy" role="tab">Psychology</button>
     <button class="tab" data-tab="med" role="tab">Journalism / Media</button>
+    <button class="tab" data-tab="regions" role="tab">Regions</button>
     <button class="tab" data-tab="notes" role="tab">Bachelors Notes</button>
   </nav>
 
@@ -352,7 +353,9 @@ footer a{color:var(--ink-soft)}
         <button data-src="qs">QS 2026</button>
       </div>
       <input class="search" data-for="ah" type="search" placeholder="Search university…" aria-label="Search arts and humanities universities">
+      <select class="region" data-for="ah" aria-label="Filter by region"><option value="">All regions</option></select>
       <select class="country" data-for="ah" aria-label="Filter by country"><option value="">All countries</option></select>
+      <button class="btn small" data-adduni="ah" type="button">+ Add university</button>
     </div>
     <p class="meta-line" id="meta-ah"></p>
     <div class="list" id="list-ah"></div>
@@ -366,7 +369,9 @@ footer a{color:var(--ink-soft)}
         <button data-src="the">THE 2026 (Top 10)</button>
       </div>
       <input class="search" data-for="psy" type="search" placeholder="Search university…" aria-label="Search psychology universities">
+      <select class="region" data-for="psy" aria-label="Filter by region"><option value="">All regions</option></select>
       <select class="country" data-for="psy" aria-label="Filter by country"><option value="">All countries</option></select>
+      <button class="btn small" data-adduni="psy" type="button">+ Add university</button>
     </div>
     <p class="meta-line" id="meta-psy"></p>
     <div class="list" id="list-psy"></div>
@@ -377,14 +382,22 @@ footer a{color:var(--ink-soft)}
     <div class="callout"><b>No pure "Journalism" ranking exists.</b> This is QS <b>Communication &amp; Media Studies 2026</b> — the closest global proxy. It rewards media <i>research</i>, so check the badge on each row: several top-ranked universities offer no undergraduate journalism degree at all.</div>
     <div class="controls">
       <input class="search" data-for="med" type="search" placeholder="Search university…" aria-label="Search journalism and media universities">
+      <select class="region" data-for="med" aria-label="Filter by region"><option value="">All regions</option></select>
       <select class="country" data-for="med" aria-label="Filter by country"><option value="">All countries</option></select>
       <div class="seg" data-ugfilter="med">
         <button class="on" data-ug="all">All</button>
         <button data-ug="yes">UG journalism only</button>
       </div>
+      <button class="btn small" data-adduni="med" type="button">+ Add university</button>
     </div>
     <p class="meta-line" id="meta-med"></p>
     <div class="list" id="list-med"></div>
+  </section>
+
+  <!-- ============ REGIONS ============ -->
+  <section class="panel" id="panel-regions">
+    <div class="callout">Cross-subject breakdown of your <b>Dream / Reachable / Backup</b> picks by region, with the average full-program cost estimate where tuition has been entered. Use the Region filter on each subject tab to narrow that tab's list to one region.</div>
+    <div class="grid2" id="regionsBody"></div>
   </section>
 
   <!-- ============ NOTES ============ -->
@@ -476,6 +489,30 @@ footer a{color:var(--ink-soft)}
     <div class="row-btn">
       <button class="btn ghost" id="fundCancel">Cancel</button>
       <button class="btn primary" id="fundSave">Save</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="uniModal">
+  <div class="box">
+    <h3 id="uniModalTitle">Add a university</h3>
+    <p>Not in the top-30 lists? Add it here — it gets the same details, notes and picks as any ranked university.</p>
+    <label for="uniName" style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px">University name</label>
+    <input type="text" id="uniName" placeholder="e.g. University of Warwick">
+    <label for="uniCountry" style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px">Country</label>
+    <input type="text" id="uniCountry" placeholder="e.g. United Kingdom">
+    <label for="uniWebsite" style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px">Official website</label>
+    <input type="url" id="uniWebsite" placeholder="https://…">
+    <label for="uniFlag" style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px">Flag emoji (optional)</label>
+    <input type="text" id="uniFlag" placeholder="🇬🇧" maxlength="4" style="max-width:80px">
+    <label style="display:block;font-size:.78rem;font-weight:600;margin:10px 0 6px">Show under</label>
+    <div class="seg" id="uniSubjects" style="display:inline-flex">
+      <label style="padding:6px 14px;font-size:.8rem;font-weight:600;cursor:pointer"><input type="checkbox" value="ah" style="margin-right:5px">A&amp;H</label>
+      <label style="padding:6px 14px;font-size:.8rem;font-weight:600;cursor:pointer"><input type="checkbox" value="psy" style="margin-right:5px">Psychology</label>
+      <label style="padding:6px 14px;font-size:.8rem;font-weight:600;cursor:pointer"><input type="checkbox" value="med" style="margin-right:5px">Media</label>
+    </div>
+    <div class="row-btn" style="margin-top:14px">
+      <button class="btn ghost" id="uniCancel">Cancel</button>
+      <button class="btn primary" id="uniSave">Save</button>
     </div>
   </div>
 </div>
