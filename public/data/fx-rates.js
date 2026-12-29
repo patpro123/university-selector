@@ -19,6 +19,15 @@ export const FX_TO_INR = {
   // Volatile / high-inflation currencies — treat as rough placeholders only.
   ARS: 0.09,
   CLP: 0.095,
+  // Added for the top-80 expansion — rough placeholders, re-check before budgeting.
+  DKK: 14,
+  NOK: 8.5,
+  SEK: 9,
+  RUB: 1.1,
+  KRW: 0.063,
+  TWD: 2.8,
+  BRL: 16,
+  COP: 0.022,
 };
 
 // Default currency for a university's country — used to pre-fill the tuition/living
@@ -42,6 +51,18 @@ export const CURRENCY_BY_COUNTRY = {
   Japan: 'JPY',
   'New Zealand': 'NZD',
   Switzerland: 'CHF',
+  Italy: 'EUR',
+  Spain: 'EUR',
+  Ireland: 'EUR',
+  Finland: 'EUR',
+  Denmark: 'DKK',
+  Norway: 'NOK',
+  Sweden: 'SEK',
+  Russia: 'RUB',
+  'South Korea': 'KRW',
+  Taiwan: 'TWD',
+  Brazil: 'BRL',
+  Colombia: 'COP',
 };
 
 export const CURRENCY_OPTIONS = Object.keys(FX_TO_INR);
