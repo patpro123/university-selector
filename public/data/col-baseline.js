@@ -22,4 +22,17 @@ export const COL_BASELINE_BY_COUNTRY = {
   Japan: { min: 1200000, max: 1600000, currency: 'JPY' },
   'New Zealand': { min: 15000, max: 18000, currency: 'NZD' },
   Switzerland: { min: 18000, max: 22000, currency: 'CHF' },
+  // Added for the top-80 expansion — rough placeholders, verify per city before relying on them.
+  Italy: { min: 9000, max: 12000, currency: 'EUR' },
+  Spain: { min: 8500, max: 11000, currency: 'EUR' },
+  Ireland: { min: 12000, max: 16000, currency: 'EUR' },
+  Finland: { min: 9000, max: 11000, currency: 'EUR' },
+  Denmark: { min: 85000, max: 110000, currency: 'DKK' },
+  Norway: { min: 130000, max: 170000, currency: 'NOK' },
+  Sweden: { min: 90000, max: 120000, currency: 'SEK' },
+  Russia: { min: 350000, max: 600000, currency: 'RUB' },
+  'South Korea': { min: 12000000, max: 18000000, currency: 'KRW' },
+  Taiwan: { min: 200000, max: 300000, currency: 'TWD' },
+  Brazil: { min: 30000, max: 48000, currency: 'BRL' },
+  Colombia: { min: 25000000, max: 40000000, currency: 'COP' },
 };
